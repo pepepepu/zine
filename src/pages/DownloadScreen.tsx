@@ -472,6 +472,25 @@ export default function DownloadScreen() {
         </button>
 
         <button
+          onClick={() =>
+            window.open("https://vt.tiktok.com/ZSQawjksR/", "_blank")
+          }
+          style={{
+            background: "none",
+            border: "none",
+            color: "var(--color-blue)",
+            fontSize: "0.8rem",
+            fontWeight: "600",
+            textDecoration: "underline",
+            cursor: "pointer",
+            padding: 0,
+            marginTop: "15px",
+          }}
+        >
+          tutorial zine: tiktok
+        </button>
+
+        <button
           onClick={() => navigate("/upload")}
           disabled={isDownloading}
           style={{
@@ -484,7 +503,7 @@ export default function DownloadScreen() {
             textDecoration: "underline",
             cursor: "pointer",
             padding: 0,
-            marginTop: "10px",
+            marginTop: "15px",
             opacity: isDownloading ? 0.5 : 1,
           }}
         >
