@@ -1,11 +1,14 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useRef, useEffect, type ChangeEvent } from "react";
+import { useState, useRef, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import ImageEditor from "../components/ImageEditor";
 import { ZineFace, ZineScribble } from "../components/InkArt";
 import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
+import { SLOT_COUNT, useZine } from "../context/zineStore";
 import { pageVariants } from "../lib/motion";
-import { PAPER_HEX } from "../lib/theme";
+
+const MAX_FILE_SIZE = 5242880;
 
 const PAGE_LABELS = [
   "Capa",
@@ -21,149 +24,34 @@ const PAGE_LABELS = [
 export default function UploadScreen() {
   const navigate = useNavigate();
 
-  const [images, setImages] = useState<(string | null)[]>(Array(8).fill(null));
+  const { slots, setPhoto, updateTransform, removePhoto } = useZine();
   const [toastMessage, setToastMessage] = useState("");
-  const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
-
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [imgObj, setImgObj] = useState<HTMLImageElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0);
-  const [flipH, setFlipH] = useState(false);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dragRef = useRef({
-    isDragging: false,
-    startX: 0,
-    startY: 0,
-    initPanX: 0,
-    initPanY: 0,
-  });
+  const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const editingSlot = editingIndex === null ? null : slots[editingIndex];
 
   const handleUpload = (index: number, e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const newImages = [...images];
-    let currentSlotIndex = index;
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    let target = index;
     let hasSizeError = false;
-    for (let i = 0; i < files.length; i++) {
-      while (currentSlotIndex < 8 && newImages[currentSlotIndex] !== null)
-        currentSlotIndex++;
-      if (currentSlotIndex >= 8) break;
-      const file = files[i];
-      if (file.size > 5242880) {
+    for (const file of files) {
+      while (target < SLOT_COUNT && slots[target] !== null) target++;
+      if (target >= SLOT_COUNT) break;
+      if (file.size > MAX_FILE_SIZE) {
         hasSizeError = true;
         continue;
       }
-      const url = URL.createObjectURL(file);
-      newImages[currentSlotIndex] = url;
-      currentSlotIndex++;
+      setPhoto(target, file);
+      target++;
     }
-    setImages(newImages);
     if (hasSizeError) {
       setToastMessage("A imagem deve ter no máximo 5MB.");
       setTimeout(() => setToastMessage(""), 3000);
     }
-    if (fileInputRefs.current[index]) fileInputRefs.current[index]!.value = "";
   };
 
-  const handleRemove = (index: number) => {
-    const newImages = [...images];
-    if (newImages[index]) {
-      URL.revokeObjectURL(newImages[index] as string);
-      newImages[index] = null;
-      setImages(newImages);
-    }
-  };
-
-  useEffect(() => {
-    const source = editingIndex === null ? null : images[editingIndex];
-    if (!source) return;
-    const img = new Image();
-    img.crossOrigin = "Anonymous";
-    img.onload = () => {
-      setImgObj(img);
-      setZoom(1);
-      setRotation(0);
-      setFlipH(false);
-      setPan({ x: 0, y: 0 });
-    };
-    img.src = source;
-    return () => {
-      img.onload = null;
-    };
-  }, [editingIndex, images]);
-
-  const closeEditor = () => {
-    setEditingIndex(null);
-    setImgObj(null);
-  };
-
-  useEffect(() => {
-    if (!imgObj || !canvasRef.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const targetW = 200;
-    const targetH = 300;
-    canvas.width = targetW;
-    canvas.height = targetH;
-    ctx.fillStyle = PAPER_HEX;
-    ctx.fillRect(0, 0, targetW, targetH);
-    ctx.translate(targetW / 2 + pan.x, targetH / 2 + pan.y);
-    ctx.rotate((rotation * Math.PI) / 180);
-    if (flipH) ctx.scale(-1, 1);
-    const isRotated = rotation % 180 !== 0;
-    const w = isRotated ? imgObj.height : imgObj.width;
-    const h = isRotated ? imgObj.width : imgObj.height;
-    const scaleCover = Math.max(targetW / w, targetH / h) * zoom;
-    const drawW = imgObj.width * scaleCover;
-    const drawH = imgObj.height * scaleCover;
-    ctx.drawImage(imgObj, -drawW / 2, -drawH / 2, drawW, drawH);
-  }, [imgObj, zoom, rotation, flipH, pan]);
-
-  const handleSaveEdit = () => {
-    if (!imgObj || editingIndex === null) return;
-    const targetW = 800;
-    const targetH = 1200;
-    const scaleMultiplier = targetW / 200;
-    const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = PAPER_HEX;
-    ctx.fillRect(0, 0, targetW, targetH);
-    ctx.translate(
-      targetW / 2 + pan.x * scaleMultiplier,
-      targetH / 2 + pan.y * scaleMultiplier,
-    );
-    ctx.rotate((rotation * Math.PI) / 180);
-    if (flipH) ctx.scale(-1, 1);
-    const isRotated = rotation % 180 !== 0;
-    const w = isRotated ? imgObj.height : imgObj.width;
-    const h = isRotated ? imgObj.width : imgObj.height;
-    const scaleCover = Math.max(targetW / w, targetH / h) * zoom;
-    const drawW = imgObj.width * scaleCover;
-    const drawH = imgObj.height * scaleCover;
-    ctx.drawImage(imgObj, -drawW / 2, -drawH / 2, drawW, drawH);
-    const newUrl = canvas.toDataURL("image/jpeg", 0.9);
-    const newImages = [...images];
-    newImages[editingIndex] = newUrl;
-    setImages(newImages);
-    closeEditor();
-  };
-
-  const btnStyle = {
-    background: "none",
-    border: "none",
-    color: "var(--ink)",
-    padding: "8px 12px",
-    fontSize: "12px",
-    fontWeight: 700,
-    cursor: "pointer",
-    textTransform: "uppercase" as const,
-  };
+  const closeEditor = () => setEditingIndex(null);
 
   return (
     <motion.div
@@ -224,11 +112,11 @@ export default function UploadScreen() {
             maxWidth: "600px",
           }}
         >
-          {images.map((img, i) => (
+          {slots.map((slot, i) => (
             <div
               key={i}
               className="ink-framed"
-              onClick={() => !img && fileInputRefs.current[i]?.click()}
+              onClick={() => !slot && fileInputRefs.current[i]?.click()}
               style={{
                 width: "100%",
                 aspectRatio: "1/1.5",
@@ -236,7 +124,7 @@ export default function UploadScreen() {
                 display: "flex",
                 justifyContent: "center",
                 alignItems: "center",
-                cursor: img ? "default" : "pointer",
+                cursor: slot ? "default" : "pointer",
               }}
             >
               <div
@@ -263,7 +151,7 @@ export default function UploadScreen() {
                 {PAGE_LABELS[i]}
               </div>
 
-              {!img && (
+              {!slot && (
                 <>
                   <InkFrame variant="slot" seed={i + 11} />
 
@@ -279,10 +167,10 @@ export default function UploadScreen() {
                 </>
               )}
 
-              {img && (
+              {slot && (
                 <>
                   <img
-                    src={img}
+                    src={slot.previewUrl}
                     alt=""
                     style={{
                       width: "100%",
@@ -304,7 +192,7 @@ export default function UploadScreen() {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleRemove(i);
+                        removePhoto(i);
                       }}
                       style={{
                         width: "24px",
@@ -357,8 +245,8 @@ export default function UploadScreen() {
         </div>
         <button
           onClick={() =>
-            images.some((img) => img !== null)
-              ? navigate("/download", { state: { images } })
+            slots.some((slot) => slot !== null)
+              ? navigate("/download")
               : (setToastMessage("Envie pelo menos 1 foto"),
                 setTimeout(() => setToastMessage(""), 3000))
           }
@@ -418,169 +306,20 @@ export default function UploadScreen() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {editingIndex !== null && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              position: "fixed",
-              inset: 0,
-              backgroundColor: "var(--ink-overlay)",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 200,
+        {editingIndex !== null && editingSlot && (
+          <ImageEditor
+            key={editingSlot.originalUrl}
+            slot={editingSlot}
+            onCancel={closeEditor}
+            onRemove={() => {
+              closeEditor();
+              removePhoto(editingIndex);
             }}
-          >
-            <div
-              className="ink-framed"
-              style={{
-                width: "320px",
-                padding: "40px 30px",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "20px",
-              }}
-            >
-              <InkFrame variant="box" fill="paper" seed={7} />
-
-              <div
-                style={{
-                  zIndex: 1,
-                  width: "100%",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "16px",
-                }}
-              >
-                <p
-                  style={{
-                    margin: 0,
-                    color: "var(--ink)",
-                    fontWeight: 800,
-                    fontSize: "14px",
-                  }}
-                >
-                  AJUSTAR IMAGEM
-                </p>
-
-                <canvas
-                  ref={canvasRef}
-                  onPointerDown={(e) =>
-                    (dragRef.current = {
-                      isDragging: true,
-                      startX: e.clientX,
-                      startY: e.clientY,
-                      initPanX: pan.x,
-                      initPanY: pan.y,
-                    })
-                  }
-                  onPointerMove={(e) =>
-                    dragRef.current.isDragging &&
-                    setPan({
-                      x:
-                        dragRef.current.initPanX +
-                        (e.clientX - dragRef.current.startX),
-                      y:
-                        dragRef.current.initPanY +
-                        (e.clientY - dragRef.current.startY),
-                    })
-                  }
-                  onPointerUp={() => (dragRef.current.isDragging = false)}
-                  onPointerLeave={() => (dragRef.current.isDragging = false)}
-                  style={{
-                    width: "200px",
-                    height: "300px",
-                    border: "1px solid var(--ink)",
-                    cursor: "grab",
-                    touchAction: "none",
-                  }}
-                />
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    width: "100%",
-                  }}
-                >
-                  <button
-                    className="ink-framed"
-                    onClick={() => setRotation((r) => r + 90)}
-                    style={btnStyle}
-                  >
-                    <InkFrame variant="button" seed={41} />⟳ Girar
-                  </button>
-                  <button
-                    className="ink-framed"
-                    onClick={() => setFlipH((f) => !f)}
-                    style={btnStyle}
-                  >
-                    <InkFrame variant="button" seed={42} />↔ Espelhar
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "8px",
-                  }}
-                >
-                  <label
-                    style={{
-                      color: "var(--ink)",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Zoom
-                  </label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="3"
-                    step="0.05"
-                    value={zoom}
-                    onChange={(e) => setZoom(parseFloat(e.target.value))}
-                    className="ink-range"
-                  />
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    width: "100%",
-                    marginTop: "10px",
-                  }}
-                >
-                  <button
-                    onClick={closeEditor}
-                    style={{
-                      ...btnStyle,
-                      textDecoration: "underline",
-                    }}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleSaveEdit}
-                    className="ink-framed"
-                    style={{ ...btnStyle, color: "var(--paper)" }}
-                  >
-                    <InkFrame variant="button" fill="ink" seed={43} />
-                    Salvar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+            onSave={async (transform, image) => {
+              await updateTransform(editingIndex, transform, image);
+              closeEditor();
+            }}
+          />
         )}
       </AnimatePresence>
     </motion.div>

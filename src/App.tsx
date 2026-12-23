@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import SplashScreen from "./pages/SplashScreen";
+import { ZineProvider } from "./context/ZineContext";
 import DownloadScreen from "./pages/DownloadScreen";
 import UploadScreen from "./pages/UploadScreen";
 
@@ -23,9 +24,11 @@ function AnimatedRoutes() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <BrowserRouter>
-        <AnimatedRoutes />
-      </BrowserRouter>
+      <ZineProvider>
+        <BrowserRouter>
+          <AnimatedRoutes />
+        </BrowserRouter>
+      </ZineProvider>
     </MotionConfig>
   );
 }

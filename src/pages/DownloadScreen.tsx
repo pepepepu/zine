@@ -1,76 +1,22 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import jsPDF from "jspdf";
 import { ZineFace, ZineScribble, ZineScript } from "../components/InkArt";
 import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
+import { useZine, type ZineSlot } from "../context/zineStore";
+import { loadImage, renderToCanvas } from "../lib/imageRender";
 import { pageVariants } from "../lib/motion";
 import { INK_HEX, INK_RGB } from "../lib/theme";
 import { path1PP, path2PP, path3PP } from "../svgData/p-icon";
 
-const prepareImage = (
-  url: string,
-  rotate180: boolean,
-  targetRatio: number,
-): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "Anonymous";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const imgRatio = img.width / img.height;
+const PRINT_SIZE = { width: 1300, height: 1950 };
 
-      let drawWidth = img.width;
-      let drawHeight = img.height;
-      let offsetX = 0;
-      let offsetY = 0;
-
-      if (imgRatio > targetRatio) {
-        drawWidth = img.height * targetRatio;
-        offsetX = (img.width - drawWidth) / 2;
-      } else {
-        drawHeight = img.width / targetRatio;
-        offsetY = (img.height - drawHeight) / 2;
-      }
-
-      canvas.width = drawWidth;
-      canvas.height = drawHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return reject();
-
-      if (rotate180) {
-        ctx.translate(drawWidth / 2, drawHeight / 2);
-        ctx.rotate(Math.PI);
-        ctx.drawImage(
-          img,
-          offsetX,
-          offsetY,
-          drawWidth,
-          drawHeight,
-          -drawWidth / 2,
-          -drawHeight / 2,
-          drawWidth,
-          drawHeight,
-        );
-      } else {
-        ctx.drawImage(
-          img,
-          offsetX,
-          offsetY,
-          drawWidth,
-          drawHeight,
-          0,
-          0,
-          drawWidth,
-          drawHeight,
-        );
-      }
-      resolve(canvas.toDataURL("image/jpeg", 0.9));
-    };
-    img.onerror = reject;
-    img.src = url;
-  });
+const renderPage = async (slot: ZineSlot, upsideDown: boolean) => {
+  const image = await loadImage(slot.originalUrl);
+  const canvas = renderToCanvas(image, slot.transform, PRINT_SIZE, upsideDown);
+  return canvas.toDataURL("image/jpeg", 0.9);
 };
 
 const createLogoData = (): string => {
@@ -92,8 +38,8 @@ export default function DownloadScreen() {
   const navigate = useNavigate();
   const [isDownloading, setIsDownloading] = useState(false);
   const [showBrowserWarning, setShowBrowserWarning] = useState(false);
-  const location = useLocation();
-  const images = location.state?.images || Array(8).fill(null);
+  const { slots, clearZine } = useZine();
+  const [hasPhotos] = useState(() => slots.some((slot) => slot !== null));
 
   const generateZine = async () => {
     const ua = navigator.userAgent || navigator.vendor;
@@ -139,10 +85,10 @@ export default function DownloadScreen() {
     ];
 
     for (const item of gridMap) {
-      const imgUrl = images[item.idx];
-      if (imgUrl) {
+      const slot = slots[item.idx];
+      if (slot) {
         try {
-          const base64 = await prepareImage(imgUrl, item.rot, targetRatio);
+          const base64 = await renderPage(slot, item.rot);
           doc.addImage(
             base64,
             "JPEG",
@@ -239,6 +185,8 @@ export default function DownloadScreen() {
 
     setIsDownloading(false);
   };
+
+  if (!hasPhotos) return <Navigate to="/upload" replace />;
 
   return (
     <motion.div
@@ -381,7 +329,10 @@ export default function DownloadScreen() {
         </button>
 
         <button
-          onClick={() => navigate("/upload")}
+          onClick={() => {
+            clearZine();
+            navigate("/upload");
+          }}
           disabled={isDownloading}
           style={{
             background: "none",

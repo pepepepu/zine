@@ -53,3 +53,30 @@ export const inkRectPath = (
 
   return `${commands.join("")}Z`;
 };
+
+export const inkHatchPath = (
+  width: number,
+  height: number,
+  inset: number,
+  seed: number,
+) => {
+  const random = createRandom(seed);
+  const jitter = () => (random() * 2 - 1) * 1.2;
+  const inner = inset + 2;
+  const right = width - inner;
+  const bottom = height - inner;
+  const span = right - inner + (bottom - inner);
+  const commands: string[] = [];
+
+  for (let offset = 5; offset < span; offset += 6 + jitter()) {
+    const topX = Math.min(right, inner + offset);
+    const topY = inner + Math.max(0, offset - (right - inner));
+    const leftY = Math.min(bottom, inner + offset);
+    const leftX = inner + Math.max(0, offset - (bottom - inner));
+    commands.push(
+      `M${format(topX)} ${format(topY)}Q${format((topX + leftX) / 2 + jitter())} ${format((topY + leftY) / 2 + jitter())} ${format(leftX)} ${format(leftY)}`,
+    );
+  }
+
+  return commands.join("");
+};

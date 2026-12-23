@@ -1,9 +1,9 @@
 import { memo } from "react";
-import { inkRectPath } from "../lib/inkPath";
+import { inkHatchPath, inkRectPath } from "../lib/inkPath";
 import { useElementSize } from "../lib/useElementSize";
 
 export type InkFrameVariant = "box" | "slot" | "button";
-export type InkFrameFill = "none" | "paper" | "ink";
+export type InkFrameFill = "none" | "paper" | "hatch";
 
 interface InkFrameProps {
   variant?: InkFrameVariant;
@@ -21,7 +21,7 @@ const VARIANTS = {
 const FILLS = {
   none: "none",
   paper: "var(--paper)",
-  ink: "var(--ink)",
+  hatch: "var(--paper)",
 } as const;
 
 function InkFrame({
@@ -54,6 +54,15 @@ function InkFrame({
             strokeLinejoin="round"
             strokeDasharray={variant === "slot" ? "8 7 10 8 7 9" : undefined}
           />
+          {fill === "hatch" && (
+            <path
+              d={inkHatchPath(width, height, inset, seed)}
+              fill="none"
+              stroke="var(--ink-wash-strong)"
+              strokeWidth={2.6}
+              strokeLinecap="round"
+            />
+          )}
           {style.double && (
             <path
               d={inkRectPath(
