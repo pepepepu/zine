@@ -1,75 +1,13 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import jsPDF from "jspdf";
-import { path1, path2 } from "../svgData/zine-icon";
+import { ZineFace, ZineScribble, ZineScript } from "../components/InkArt";
+import InkFrame from "../components/InkFrame";
+import InkIcon from "../components/InkIcon";
+import { pageVariants } from "../lib/motion";
+import { INK_HEX, INK_RGB } from "../lib/theme";
 import { path1PP, path2PP, path3PP } from "../svgData/p-icon";
-import { lineZine } from "../svgData/zine-script";
-
-const PROJECT_BLUE = "#0038a8";
-
-interface WigglySvgProps {
-  children: ReactNode;
-  id: string;
-  viewBox: string;
-  baseFrequency?: string;
-  scale?: string;
-  dur?: string;
-  preserveAspectRatio?: string;
-}
-
-const WigglySvg = ({
-  children,
-  id,
-  viewBox,
-  baseFrequency = "0.03 0.04",
-  scale = "1.5",
-  dur = "0.4s",
-  preserveAspectRatio = "xMidYMid meet",
-}: WigglySvgProps) => (
-  <svg
-    width="100%"
-    height="100%"
-    viewBox={viewBox}
-    preserveAspectRatio={preserveAspectRatio}
-    style={{ overflow: "visible" }}
-  >
-    <defs>
-      <filter
-        id={`wiggle-${id}`}
-        x="-20%"
-        y="-20%"
-        width="140%"
-        height="140%"
-        colorInterpolationFilters="sRGB"
-      >
-        <feTurbulence
-          type="fractalNoise"
-          baseFrequency={baseFrequency}
-          numOctaves="3"
-          result="noise"
-        >
-          <animate
-            attributeName="seed"
-            values="0;1;2;3"
-            dur={dur}
-            calcMode="discrete"
-            repeatCount="indefinite"
-          />
-        </feTurbulence>
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="noise"
-          scale={scale}
-          xChannelSelector="R"
-          yChannelSelector="G"
-        />
-      </filter>
-    </defs>
-    <g filter={`url(#wiggle-${id})`}>{children}</g>
-  </svg>
-);
 
 const prepareImage = (
   url: string,
@@ -142,10 +80,10 @@ const createLogoData = (): string => {
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.scale(3, 3);
-    ctx.fillStyle = PROJECT_BLUE;
-    ctx.fill(new Path2D(path1PP));
-    ctx.fill(new Path2D(path2PP));
-    ctx.fill(new Path2D(path3PP));
+    ctx.fillStyle = INK_HEX;
+    ctx.fill(new Path2D(path1PP), "evenodd");
+    ctx.fill(new Path2D(path2PP), "evenodd");
+    ctx.fill(new Path2D(path3PP), "evenodd");
   }
   return canvas.toDataURL("image/png");
 };
@@ -158,7 +96,7 @@ export default function DownloadScreen() {
   const images = location.state?.images || Array(8).fill(null);
 
   const generateZine = async () => {
-    const ua = navigator.userAgent || navigator.vendor || (window as any).opera;
+    const ua = navigator.userAgent || navigator.vendor;
     const isInAppBrowser = /Instagram|FBAN|FBAV/i.test(ua);
 
     if (isInAppBrowser) {
@@ -219,7 +157,7 @@ export default function DownloadScreen() {
       }
     }
 
-    doc.setDrawColor(0, 56, 168);
+    doc.setDrawColor(...INK_RGB);
     doc.setLineWidth(0.1);
 
     doc.setLineDashPattern([1, 1], 0);
@@ -259,7 +197,7 @@ export default function DownloadScreen() {
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7);
-    doc.setTextColor(0, 56, 168);
+    doc.setTextColor(...INK_RGB);
 
     const tutorial = [
       "PASSO A PASSO: 1. RECORTE AS MARGENS DA FOLHA  |  2. DOBRE AO MEIO (SENTIDO HORIZONTAL)  |  3. DOBRE AS COLUNAS (SANFONADO)",
@@ -304,13 +242,13 @@ export default function DownloadScreen() {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
       style={{
         width: "100%",
-        height: "100dvh",
-        backgroundColor: "var(--color-bg)",
+        minHeight: "100dvh",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -329,15 +267,7 @@ export default function DownloadScreen() {
           alignItems: "center",
         }}
       >
-        <WigglySvg
-          id="zine-scribble-dl"
-          viewBox="0 0 49 38"
-          scale="5"
-          baseFrequency="0.04 0.05"
-        >
-          <path d={path1} fill={PROJECT_BLUE} />
-          <path d={path2} fill={PROJECT_BLUE} />
-        </WigglySvg>
+        <ZineScribble alive />
       </div>
 
       <div
@@ -353,8 +283,8 @@ export default function DownloadScreen() {
         <p
           style={{
             fontSize: "12px",
-            backgroundColor: "var(--color-bg)",
-            color: "var(--color-blue)",
+            backgroundColor: "var(--paper)",
+            color: "var(--ink)",
             fontWeight: 700,
             marginBottom: "40px",
             fontFamily: '"Martian Mono", monospace',
@@ -363,6 +293,7 @@ export default function DownloadScreen() {
           seu zine está pronto para download!
         </p>
         <div
+          className="ink-framed"
           style={{
             width: "200px",
             aspectRatio: "1 / 1.5",
@@ -372,32 +303,7 @@ export default function DownloadScreen() {
             alignItems: "center",
           }}
         >
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              pointerEvents: "none",
-            }}
-          >
-            <WigglySvg
-              id="card-border"
-              viewBox="0 0 100 150"
-              baseFrequency="0.015 0.02"
-              scale="2.5"
-              dur="0.5s"
-              preserveAspectRatio="none"
-            >
-              <rect
-                x="2"
-                y="2"
-                width="96"
-                height="146"
-                fill="none"
-                stroke={PROJECT_BLUE}
-                strokeWidth="3"
-              />
-            </WigglySvg>
-          </div>
+          <InkFrame variant="box" strokeWidth={5} seed={21} />
 
           {isDownloading ? (
             <div
@@ -407,18 +313,11 @@ export default function DownloadScreen() {
                 pointerEvents: "none",
               }}
             >
-              <WigglySvg
-                id="card-scribble"
-                viewBox="0 0 100 150"
-                baseFrequency="0.03 0.04"
-                scale="3"
-                dur="0.3s"
-                preserveAspectRatio="none"
-              >
+              <svg viewBox="0 0 100 150" className="ink-art ink-alive">
                 <motion.path
                   d="M 5,20 L 95,10 L 15,40 L 90,30 L 10,60 L 85,50 L 15,80 L 90,75 L 10,100 L 80,90 L 20,120 L 85,115 L 30,140 L 70,130 L 40,145 L 60,140"
                   fill="none"
-                  stroke={PROJECT_BLUE}
+                  stroke="currentColor"
                   strokeWidth="5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -426,7 +325,7 @@ export default function DownloadScreen() {
                   animate={{ pathLength: 1 }}
                   transition={{ duration: 2.5, ease: "easeInOut" }}
                 />
-              </WigglySvg>
+              </svg>
             </div>
           ) : (
             <div
@@ -438,16 +337,7 @@ export default function DownloadScreen() {
                 alignItems: "center",
               }}
             >
-              <WigglySvg
-                id="zine-p-dl"
-                viewBox="0 0 439 251"
-                scale="11"
-                baseFrequency="0.05 0.06"
-              >
-                <g>
-                  <path d={lineZine} fill={PROJECT_BLUE} />
-                </g>
-              </WigglySvg>
+              <ZineScript alive />
             </div>
           )}
         </div>
@@ -458,7 +348,7 @@ export default function DownloadScreen() {
           style={{
             background: "none",
             border: "none",
-            color: "var(--color-blue)",
+            color: "var(--ink)",
             fontSize: "0.9rem",
             fontWeight: "800",
             textDecoration: "underline",
@@ -478,7 +368,7 @@ export default function DownloadScreen() {
           style={{
             background: "none",
             border: "none",
-            color: "var(--color-blue)",
+            color: "var(--ink)",
             fontSize: "0.8rem",
             fontWeight: "600",
             textDecoration: "underline",
@@ -496,8 +386,8 @@ export default function DownloadScreen() {
           style={{
             background: "none",
             border: "none",
-            color: "var(--color-bg)",
-            backgroundColor: "var(--color-blue)",
+            color: "var(--paper)",
+            backgroundColor: "var(--ink)",
             fontSize: "0.8rem",
             fontWeight: "600",
             textDecoration: "underline",
@@ -521,18 +411,7 @@ export default function DownloadScreen() {
           alignItems: "center",
         }}
       >
-        <WigglySvg
-          id="zine-p-dl"
-          viewBox="0 0 24 28"
-          scale="5"
-          baseFrequency="0.05 0.06"
-        >
-          <g>
-            <path d={path1PP} fill={PROJECT_BLUE} />
-            <path d={path2PP} fill={PROJECT_BLUE} />
-            <path d={path3PP} fill={PROJECT_BLUE} />
-          </g>
-        </WigglySvg>
+        <ZineFace alive />
       </div>
 
       <AnimatePresence>
@@ -541,6 +420,7 @@ export default function DownloadScreen() {
             initial={{ opacity: 0, y: -50, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -50, x: "-50%" }}
+            className="ink-framed"
             style={{
               position: "absolute",
               top: "40px",
@@ -554,34 +434,7 @@ export default function DownloadScreen() {
               zIndex: 100,
             }}
           >
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                pointerEvents: "none",
-              }}
-            >
-              <WigglySvg
-                id="warning-border"
-                viewBox="0 0 300 160"
-                baseFrequency="0.015 0.02"
-                scale="4"
-                dur="0.4s"
-                preserveAspectRatio="none"
-              >
-                <rect
-                  x="4"
-                  y="4"
-                  width="292"
-                  height="152"
-                  fill="var(--color-bg)"
-                  stroke="var(--color-blue)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </WigglySvg>
-            </div>
+            <InkFrame variant="box" fill="paper" seed={9} />
 
             <button
               onClick={() => setShowBrowserWarning(false)}
@@ -600,27 +453,12 @@ export default function DownloadScreen() {
                 zIndex: 2,
               }}
             >
-              <WigglySvg
-                id="close-warning"
-                viewBox="0 0 24 24"
-                baseFrequency="0.02 0.03"
-                scale="5"
-                dur="0.3s"
-              >
-                <path
-                  d="M18 6L6 18M6 6l12 12"
-                  stroke="var(--color-blue)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </WigglySvg>
+              <InkIcon name="close" />
             </button>
 
             <p
               style={{
-                color: "var(--color-blue)",
+                color: "var(--ink)",
                 fontWeight: 600,
                 fontSize: "12px",
                 lineHeight: "1.6",

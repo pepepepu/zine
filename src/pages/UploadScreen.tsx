@@ -1,20 +1,11 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect, type ChangeEvent } from "react";
-import type { ReactNode } from "react";
-import { path1, path2 } from "../svgData/zine-icon";
-import { path1PP, path2PP, path3PP } from "../svgData/p-icon";
 import { useNavigate } from "react-router-dom";
-
-interface WigglySvgProps {
-  children?: ReactNode;
-  id: string;
-  viewBox?: string;
-  baseFrequency?: string;
-  scale?: string;
-  dur?: string;
-  preserveAspectRatio?: string;
-  style?: React.CSSProperties;
-}
+import { ZineFace, ZineScribble } from "../components/InkArt";
+import InkFrame from "../components/InkFrame";
+import InkIcon from "../components/InkIcon";
+import { pageVariants } from "../lib/motion";
+import { PAPER_HEX } from "../lib/theme";
 
 const PAGE_LABELS = [
   "Capa",
@@ -26,63 +17,6 @@ const PAGE_LABELS = [
   "Pág 3",
   "Pág 4",
 ];
-
-const WigglySvg = ({
-  children,
-  id,
-  viewBox,
-  baseFrequency = "0.03 0.04",
-  scale = "1.5",
-  dur = "0.4s",
-  preserveAspectRatio = "xMidYMid meet",
-  style,
-}: WigglySvgProps) => (
-  <svg
-    width={viewBox ? "100%" : "0"}
-    height={viewBox ? "100%" : "0"}
-    viewBox={viewBox}
-    preserveAspectRatio={preserveAspectRatio}
-    style={{
-      overflow: "visible",
-      position: viewBox ? "relative" : "absolute",
-      ...style,
-    }}
-  >
-    <defs>
-      <filter
-        id={`wiggle-${id}`}
-        x="-20%"
-        y="-20%"
-        width="140%"
-        height="140%"
-        colorInterpolationFilters="sRGB"
-      >
-        <feTurbulence
-          type="fractalNoise"
-          baseFrequency={baseFrequency}
-          numOctaves="3"
-          result="noise"
-        >
-          <animate
-            attributeName="seed"
-            values="0;1;2;3"
-            dur={dur}
-            calcMode="discrete"
-            repeatCount="indefinite"
-          />
-        </feTurbulence>
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="noise"
-          scale={scale}
-          xChannelSelector="R"
-          yChannelSelector="G"
-        />
-      </filter>
-    </defs>
-    {children && <g filter={`url(#wiggle-${id})`}>{children}</g>}
-  </svg>
-);
 
 export default function UploadScreen() {
   const navigate = useNavigate();
@@ -144,13 +78,10 @@ export default function UploadScreen() {
   };
 
   useEffect(() => {
-    if (editingIndex === null || !images[editingIndex]) {
-      setImgObj(null);
-      return;
-    }
+    const source = editingIndex === null ? null : images[editingIndex];
+    if (!source) return;
     const img = new Image();
     img.crossOrigin = "Anonymous";
-    img.src = images[editingIndex]!;
     img.onload = () => {
       setImgObj(img);
       setZoom(1);
@@ -158,7 +89,16 @@ export default function UploadScreen() {
       setFlipH(false);
       setPan({ x: 0, y: 0 });
     };
+    img.src = source;
+    return () => {
+      img.onload = null;
+    };
   }, [editingIndex, images]);
+
+  const closeEditor = () => {
+    setEditingIndex(null);
+    setImgObj(null);
+  };
 
   useEffect(() => {
     if (!imgObj || !canvasRef.current) return;
@@ -169,7 +109,7 @@ export default function UploadScreen() {
     const targetH = 300;
     canvas.width = targetW;
     canvas.height = targetH;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = PAPER_HEX;
     ctx.fillRect(0, 0, targetW, targetH);
     ctx.translate(targetW / 2 + pan.x, targetH / 2 + pan.y);
     ctx.rotate((rotation * Math.PI) / 180);
@@ -192,7 +132,7 @@ export default function UploadScreen() {
     canvas.width = targetW;
     canvas.height = targetH;
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = PAPER_HEX;
     ctx.fillRect(0, 0, targetW, targetH);
     ctx.translate(
       targetW / 2 + pan.x * scaleMultiplier,
@@ -211,32 +151,29 @@ export default function UploadScreen() {
     const newImages = [...images];
     newImages[editingIndex] = newUrl;
     setImages(newImages);
-    setEditingIndex(null);
+    closeEditor();
   };
-
-  const uiWiggleFilter = "url(#wiggle-ui-controls)";
 
   const btnStyle = {
     background: "none",
-    border: "1px solid var(--color-blue)",
-    color: "var(--color-blue)",
+    border: "none",
+    color: "var(--ink)",
     padding: "8px 12px",
     fontSize: "12px",
     fontWeight: 700,
     cursor: "pointer",
     textTransform: "uppercase" as const,
-    filter: uiWiggleFilter,
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
       style={{
         width: "100%",
         height: "100dvh",
-        backgroundColor: "var(--color-bg)",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -246,13 +183,6 @@ export default function UploadScreen() {
         position: "relative",
       }}
     >
-      <WigglySvg
-        id="ui-controls"
-        baseFrequency="0.04 0.06"
-        scale="2"
-        dur="0.5s"
-      />
-
       <div
         style={{
           width: "50px",
@@ -262,15 +192,7 @@ export default function UploadScreen() {
           alignItems: "center",
         }}
       >
-        <WigglySvg
-          id="zine-scribble"
-          viewBox="0 0 49 38"
-          scale="5"
-          baseFrequency="0.04 0.05"
-        >
-          <path d={path1} fill="var(--color-blue)" />
-          <path d={path2} fill="var(--color-blue)" />
-        </WigglySvg>
+        <ZineScribble alive />
       </div>
 
       <div
@@ -287,7 +209,7 @@ export default function UploadScreen() {
         <p
           style={{
             fontSize: "12px",
-            color: "var(--color-blue)",
+            color: "var(--ink)",
             fontWeight: 700,
           }}
         >
@@ -305,6 +227,7 @@ export default function UploadScreen() {
           {images.map((img, i) => (
             <div
               key={i}
+              className="ink-framed"
               onClick={() => !img && fileInputRefs.current[i]?.click()}
               style={{
                 width: "100%",
@@ -317,56 +240,32 @@ export default function UploadScreen() {
               }}
             >
               <div
+                className="ink-framed"
                 style={{
                   position: "absolute",
                   bottom: "4px",
                   left: "4px",
-                  backgroundColor: "var(--color-bg)",
-                  border: "1px solid var(--color-blue)",
-                  color: "var(--color-blue)",
-                  padding: "2px 4px",
+                  color: "var(--ink)",
+                  padding: "3px 6px",
                   fontSize: "8px",
                   fontWeight: 800,
                   textTransform: "uppercase",
                   pointerEvents: "none",
                   zIndex: 2,
-                  filter: uiWiggleFilter,
                 }}
               >
+                <InkFrame
+                  variant="button"
+                  fill="paper"
+                  strokeWidth={1}
+                  seed={i + 31}
+                />
                 {PAGE_LABELS[i]}
               </div>
 
               {!img && (
                 <>
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      pointerEvents: "none",
-                    }}
-                  >
-                    <WigglySvg
-                      id={`border-${i}`}
-                      viewBox="0 0 100 100"
-                      baseFrequency="0.015 0.02"
-                      scale="6"
-                      dur="0.5s"
-                      preserveAspectRatio="none"
-                    >
-                      <rect
-                        x="2"
-                        y="2"
-                        width="96"
-                        height="96"
-                        fill="none"
-                        stroke="var(--color-blue)"
-                        strokeWidth="2"
-                        strokeDasharray="6 8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </WigglySvg>
-                  </div>
+                  <InkFrame variant="slot" seed={i + 11} />
 
                   <div
                     style={{
@@ -375,22 +274,7 @@ export default function UploadScreen() {
                       pointerEvents: "none",
                     }}
                   >
-                    <WigglySvg
-                      id={`upload-${i}`}
-                      viewBox="0 0 24 24"
-                      baseFrequency="0.03 0.04"
-                      scale="3"
-                      dur="0.4s"
-                    >
-                      <path
-                        d="M12 16V4m0 0l-4 4m4-4l4 4M6 20h12"
-                        stroke="var(--color-blue)"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        fill="none"
-                      />
-                    </WigglySvg>
+                    <InkIcon name="upload" />
                   </div>
                 </>
               )}
@@ -425,7 +309,7 @@ export default function UploadScreen() {
                       style={{
                         width: "24px",
                         height: "24px",
-                        background: "var(--color-bg)",
+                        background: "var(--paper)",
                         border: "none",
                         padding: "2px",
                         cursor: "pointer",
@@ -434,22 +318,7 @@ export default function UploadScreen() {
                         alignItems: "center",
                       }}
                     >
-                      <WigglySvg
-                        id={`close-${i}`}
-                        viewBox="0 0 24 24"
-                        baseFrequency="0.02 0.03"
-                        scale="5"
-                        dur="0.3s"
-                      >
-                        <path
-                          d="M18 6L6 18M6 6l12 12"
-                          stroke="var(--color-blue)"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          fill="none"
-                        />
-                      </WigglySvg>
+                      <InkIcon name="close" />
                     </button>
                     <button
                       onClick={(e) => {
@@ -459,7 +328,7 @@ export default function UploadScreen() {
                       style={{
                         width: "24px",
                         height: "24px",
-                        background: "var(--color-bg)",
+                        background: "var(--paper)",
                         border: "none",
                         padding: "4px",
                         cursor: "pointer",
@@ -468,22 +337,7 @@ export default function UploadScreen() {
                         alignItems: "center",
                       }}
                     >
-                      <WigglySvg
-                        id={`edit-${i}`}
-                        viewBox="0 0 24 24"
-                        baseFrequency="0.02 0.03"
-                        scale="5"
-                        dur="0.3s"
-                      >
-                        <path
-                          d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"
-                          stroke="var(--color-blue)"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          fill="none"
-                        />
-                      </WigglySvg>
+                      <InkIcon name="edit" />
                     </button>
                   </div>
                 </>
@@ -511,7 +365,7 @@ export default function UploadScreen() {
           style={{
             background: "none",
             border: "none",
-            color: "var(--color-blue)",
+            color: "var(--ink)",
             fontSize: "0.9rem",
             fontWeight: "800",
             textDecoration: "underline",
@@ -523,18 +377,7 @@ export default function UploadScreen() {
       </div>
 
       <div style={{ width: "30px", height: "30px" }}>
-        <WigglySvg
-          id="zine-p"
-          viewBox="0 0 24 28"
-          scale="5"
-          baseFrequency="0.05 0.06"
-        >
-          <g>
-            <path d={path1PP} fill="var(--color-blue)" />
-            <path d={path2PP} fill="var(--color-blue)" />
-            <path d={path3PP} fill="var(--color-blue)" />
-          </g>
-        </WigglySvg>
+        <ZineFace alive />
       </div>
 
       <AnimatePresence>
@@ -543,6 +386,7 @@ export default function UploadScreen() {
             initial={{ opacity: 0, y: -50, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -100, x: "-50%" }}
+            className="ink-framed"
             style={{
               position: "absolute",
               top: "50px",
@@ -555,37 +399,10 @@ export default function UploadScreen() {
               zIndex: 100,
             }}
           >
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                pointerEvents: "none",
-              }}
-            >
-              <WigglySvg
-                id="toast-border"
-                viewBox="0 0 280 60"
-                baseFrequency="0.015 0.02"
-                scale="4"
-                dur="0.4s"
-                preserveAspectRatio="none"
-              >
-                <rect
-                  x="3"
-                  y="3"
-                  width="274"
-                  height="54"
-                  fill="var(--color-bg)"
-                  stroke="var(--color-blue)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </WigglySvg>
-            </div>
+            <InkFrame variant="box" fill="paper" seed={5} />
             <span
               style={{
-                color: "var(--color-blue)",
+                color: "var(--ink)",
                 fontWeight: 800,
                 fontSize: "12px",
                 textAlign: "center",
@@ -609,7 +426,7 @@ export default function UploadScreen() {
             style={{
               position: "fixed",
               inset: 0,
-              backgroundColor: "rgba(0, 0, 0, 0.7)",
+              backgroundColor: "var(--ink-overlay)",
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
@@ -617,8 +434,8 @@ export default function UploadScreen() {
             }}
           >
             <div
+              className="ink-framed"
               style={{
-                position: "relative",
                 width: "320px",
                 padding: "40px 30px",
                 display: "flex",
@@ -627,32 +444,7 @@ export default function UploadScreen() {
                 gap: "20px",
               }}
             >
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  pointerEvents: "none",
-                }}
-              >
-                <WigglySvg
-                  id="modal-border"
-                  viewBox="0 0 320 520"
-                  baseFrequency="0.015 0.02"
-                  scale="4"
-                  dur="0.4s"
-                  preserveAspectRatio="none"
-                >
-                  <rect
-                    x="4"
-                    y="4"
-                    width="312"
-                    height="512"
-                    fill="var(--color-bg)"
-                    stroke="var(--color-blue)"
-                    strokeWidth="3"
-                  />
-                </WigglySvg>
-              </div>
+              <InkFrame variant="box" fill="paper" seed={7} />
 
               <div
                 style={{
@@ -667,10 +459,9 @@ export default function UploadScreen() {
                 <p
                   style={{
                     margin: 0,
-                    color: "var(--color-blue)",
+                    color: "var(--ink)",
                     fontWeight: 800,
                     fontSize: "14px",
-                    filter: uiWiggleFilter,
                   }}
                 >
                   AJUSTAR IMAGEM
@@ -703,7 +494,7 @@ export default function UploadScreen() {
                   style={{
                     width: "200px",
                     height: "300px",
-                    border: "1px solid var(--color-blue)",
+                    border: "1px solid var(--ink)",
                     cursor: "grab",
                     touchAction: "none",
                   }}
@@ -717,13 +508,18 @@ export default function UploadScreen() {
                   }}
                 >
                   <button
+                    className="ink-framed"
                     onClick={() => setRotation((r) => r + 90)}
                     style={btnStyle}
                   >
-                    ⟳ Girar
+                    <InkFrame variant="button" seed={41} />⟳ Girar
                   </button>
-                  <button onClick={() => setFlipH((f) => !f)} style={btnStyle}>
-                    ↔ Espelhar
+                  <button
+                    className="ink-framed"
+                    onClick={() => setFlipH((f) => !f)}
+                    style={btnStyle}
+                  >
+                    <InkFrame variant="button" seed={42} />↔ Espelhar
                   </button>
                 </div>
 
@@ -733,12 +529,11 @@ export default function UploadScreen() {
                     display: "flex",
                     flexDirection: "column",
                     gap: "8px",
-                    filter: uiWiggleFilter,
                   }}
                 >
                   <label
                     style={{
-                      color: "var(--color-blue)",
+                      color: "var(--ink)",
                       fontSize: "11px",
                       fontWeight: 700,
                       textTransform: "uppercase",
@@ -753,11 +548,7 @@ export default function UploadScreen() {
                     step="0.05"
                     value={zoom}
                     onChange={(e) => setZoom(parseFloat(e.target.value))}
-                    style={{
-                      width: "100%",
-                      cursor: "pointer",
-                      accentColor: "var(--color-blue)",
-                    }}
+                    className="ink-range"
                   />
                 </div>
 
@@ -770,10 +561,9 @@ export default function UploadScreen() {
                   }}
                 >
                   <button
-                    onClick={() => setEditingIndex(null)}
+                    onClick={closeEditor}
                     style={{
                       ...btnStyle,
-                      border: "none",
                       textDecoration: "underline",
                     }}
                   >
@@ -781,12 +571,10 @@ export default function UploadScreen() {
                   </button>
                   <button
                     onClick={handleSaveEdit}
-                    style={{
-                      ...btnStyle,
-                      background: "var(--color-blue)",
-                      color: "var(--color-bg)",
-                    }}
+                    className="ink-framed"
+                    style={{ ...btnStyle, color: "var(--paper)" }}
                   >
+                    <InkFrame variant="button" fill="ink" seed={43} />
                     Salvar
                   </button>
                 </div>

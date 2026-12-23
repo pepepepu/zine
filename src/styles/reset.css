@@ -1,10 +1,11 @@
-@import url("https://fonts.googleapis.com/css2?family=Martian+Mono:wght@100..800&display=swap");
-
 :root {
-  --color-blue: #0038a8;
-  --color-bg: #f6f4ef;
-  --color-black: #1f1f1f;
-  --color-red: #d93025;
+  --paper: #f6f4ef;
+  --paper-veil: rgba(246, 244, 239, 0.88);
+  --ink: #0038a8;
+  --ink-soft: rgba(0, 56, 168, 0.55);
+  --ink-wash: rgba(0, 56, 168, 0.08);
+  --ink-wash-strong: rgba(0, 56, 168, 0.16);
+  --ink-overlay: rgba(0, 56, 168, 0.55);
 }
 
 *,
@@ -20,12 +21,20 @@ body,
 #root {
   height: 100%;
   width: 100%;
-  overflow: "hidden";
+}
+
+html {
+  color-scheme: only light;
+  background-color: var(--paper);
+  -webkit-tap-highlight-color: var(--ink-wash);
 }
 
 body {
-  background-color: var(--color-bg);
-  color: var(--color-black);
+  overflow-x: hidden;
+  background-color: var(--paper);
+  background-image: url("./paper-texture.svg");
+  background-size: 240px 240px;
+  color: var(--ink);
   font-family: "Martian Mono", monospace;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -46,6 +55,7 @@ button,
 textarea,
 select {
   font: inherit;
+  color: inherit;
   background: transparent;
   border: none;
 }
@@ -67,4 +77,14 @@ a {
 
 button {
   cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--ink-wash-strong);
+  color: var(--ink);
 }
