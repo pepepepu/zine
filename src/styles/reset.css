@@ -5,6 +5,8 @@
   --ink-soft: rgba(0, 56, 168, 0.55);
   --ink-wash: rgba(0, 56, 168, 0.08);
   --ink-wash-strong: rgba(0, 56, 168, 0.16);
+  --ink-grain: rgba(0, 56, 168, 0.03);
+  --ink-fiber: rgba(0, 56, 168, 0.02);
   --ink-overlay: rgba(0, 56, 168, 0.55);
 }
 
@@ -32,8 +34,56 @@ html {
 body {
   overflow-x: hidden;
   background-color: var(--paper);
-  background-image: url("./paper-texture.svg");
-  background-size: 240px 240px;
+  background-image:
+    radial-gradient(
+      circle at 23% 31%,
+      var(--ink-grain) 1.1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 71% 64%,
+      var(--ink-grain) 0.9px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 44% 83%,
+      var(--ink-grain) 1.4px,
+      transparent 2.2px
+    ),
+    radial-gradient(
+      circle at 86% 17%,
+      var(--ink-grain) 1px,
+      transparent 1.7px
+    ),
+    radial-gradient(
+      6px 1px at 34% 47%,
+      var(--ink-fiber) 70%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 5px at 62% 28%,
+      var(--ink-fiber) 70%,
+      transparent 100%
+    ),
+    radial-gradient(
+      60px 44px at 38% 56%,
+      var(--ink-fiber) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      48px 66px at 67% 35%,
+      var(--ink-fiber) 0%,
+      transparent 100%
+    );
+  background-size:
+    43px 37px,
+    31px 53px,
+    67px 59px,
+    47px 71px,
+    89px 73px,
+    61px 97px,
+    211px 173px,
+    157px 233px;
   color: var(--ink);
   font-family: "Martian Mono", monospace;
   -webkit-font-smoothing: antialiased;
