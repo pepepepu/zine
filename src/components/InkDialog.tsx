@@ -1,0 +1,147 @@
+import { motion, useIsPresent } from "framer-motion";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type DragEvent,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import InkFrame from "./InkFrame";
+
+interface InkDialogProps {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+const FOCUSABLE =
+  'a[href], button:not(:disabled), input:not(:disabled):not([hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+let lockCount = 0;
+let releaseBody = () => {};
+
+const lockScroll = () => {
+  if (lockCount === 0) {
+    const { body, documentElement } = document;
+    const { overflow, paddingRight } = body.style;
+    const scrollbar = window.innerWidth - documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+    releaseBody = () => {
+      body.style.overflow = overflow;
+      body.style.paddingRight = paddingRight;
+    };
+  }
+  lockCount += 1;
+  return () => {
+    lockCount -= 1;
+    if (lockCount === 0) releaseBody();
+  };
+};
+
+const containDrag = (event: DragEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.type === "dragover") event.dataTransfer.dropEffect = "none";
+};
+
+export default function InkDialog({
+  title,
+  onClose,
+  children,
+}: InkDialogProps) {
+  const titleId = useId();
+  const isPresent = useIsPresent();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  const pressedBackdropRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!sheet || !isPresent) return;
+    const previous =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const unlock = lockScroll();
+    sheet.focus({ preventScroll: true });
+
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const outside = !sheet.contains(active) || active === sheet;
+      if (!first) {
+        event.preventDefault();
+      } else if (event.shiftKey && (outside || active === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (outside || active === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    const keepInside = (event: FocusEvent) => {
+      if (event.target instanceof Node && !sheet.contains(event.target))
+        sheet.focus({ preventScroll: true });
+    };
+
+    document.addEventListener("keydown", handleKey);
+    document.addEventListener("focusin", keepInside);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.removeEventListener("focusin", keepInside);
+      unlock();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [isPresent]);
+
+  return createPortal(
+    <motion.div
+      className="dialog"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, pointerEvents: "none" }}
+      transition={{ duration: 0.18 }}
+      onPointerDown={(event) => {
+        pressedBackdropRef.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pressedBackdropRef.current && event.target === event.currentTarget)
+          onClose();
+      }}
+      onDragEnter={containDrag}
+      onDragOver={containDrag}
+      onDrop={containDrag}
+    >
+      <div
+        ref={sheetRef}
+        className="ink-framed dialog__sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <InkFrame variant="box" fill="paper" seed={7} />
+        <h2 id={titleId} className="dialog__title">
+          {title}
+        </h2>
+        {children}
+      </div>
+    </motion.div>,
+    document.body,
+  );
+}

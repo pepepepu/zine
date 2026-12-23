@@ -1,327 +1,344 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useRef, type ChangeEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Fragment,
+  useCallback,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import ImageEditor from "../components/ImageEditor";
 import { ZineFace, ZineScribble } from "../components/InkArt";
+import InkButton from "../components/InkButton";
+import InkDialog from "../components/InkDialog";
 import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
-import { SLOT_COUNT, useZine } from "../context/zineStore";
+import UploadSlot, { type SwapStage } from "../components/UploadSlot";
+import { useZine } from "../context/zineStore";
 import { pageVariants } from "../lib/motion";
+import { describeRejections, planUpload } from "../lib/uploadPlan";
+import { useMediaQuery } from "../lib/useMediaQuery";
+import { findSlot, useSlotDrag } from "../lib/useSlotDrag";
+import {
+  PAGE_LABELS,
+  READING_ORDER,
+  SHEET_ORDER,
+  SLOT_COUNT,
+} from "../lib/zineLayout";
 
-const MAX_FILE_SIZE = 5242880;
+const SHEET_COLUMNS = 4;
 
-const PAGE_LABELS = [
-  "Capa",
-  "Verso",
-  "Pág 6",
-  "Pág 5",
-  "Pág 1",
-  "Pág 2",
-  "Pág 3",
-  "Pág 4",
-];
+const hasFiles = (event: DragEvent) =>
+  Array.from(event.dataTransfer.types).includes("Files");
 
 export default function UploadScreen() {
   const navigate = useNavigate();
-
-  const { slots, setPhoto, updateTransform, removePhoto } = useZine();
-  const [toastMessage, setToastMessage] = useState("");
+  const { slots, setPhoto, updateTransform, removePhoto, swapSlots } =
+    useZine();
+  const isSheet = useMediaQuery("(min-width: 768px)");
+  const [notice, setNotice] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const editingSlot = editingIndex === null ? null : slots[editingIndex];
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isSwapping, setIsSwapping] = useState(false);
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const [isReceiving, setIsReceiving] = useState(false);
+  const [fileOver, setFileOver] = useState<number | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pickTargetRef = useRef<number | null>(null);
 
-  const handleUpload = (index: number, e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = "";
-    let target = index;
-    let hasSizeError = false;
-    for (const file of files) {
-      while (target < SLOT_COUNT && slots[target] !== null) target++;
-      if (target >= SLOT_COUNT) break;
-      if (file.size > MAX_FILE_SIZE) {
-        hasSizeError = true;
-        continue;
-      }
-      setPhoto(target, file);
-      target++;
+  const filledCount = slots.filter((slot) => slot !== null).length;
+  const editingSlot = editingIndex === null ? null : slots[editingIndex];
+  const order = isSheet ? SHEET_ORDER : READING_ORDER;
+  const swapStage: SwapStage = !isSwapping
+    ? "off"
+    : swapFrom === null
+      ? "source"
+      : "target";
+
+  const placeFiles = (files: File[], start: number | null) => {
+    const filled = slots.map((slot) => slot !== null);
+    const plan = planUpload(files, filled, start);
+    plan.placements.forEach(({ index, file }) => setPhoto(index, file));
+    const rejections = describeRejections(plan);
+    setNotice(rejections);
+    return rejections;
+  };
+
+  const stopSwapping = () => {
+    setIsSwapping(false);
+    setSwapFrom(null);
+  };
+
+  const swap = useCallback(
+    (from: number, to: number) => {
+      swapSlots(from, to);
+      setNotice(`${PAGE_LABELS[from]} e ${PAGE_LABELS[to]} trocaram de lugar.`);
+    },
+    [swapSlots],
+  );
+
+  const { drag, startDrag, placeGhost, wasDragged } = useSlotDrag(swap);
+  const draggedSlot = drag && slots[drag.from];
+
+  const pickFiles = (target: number | null) => {
+    const input = inputRef.current;
+    if (!input) return;
+    pickTargetRef.current = target;
+    input.value = "";
+    input.click();
+  };
+
+  const requestPhotos = () => {
+    stopSwapping();
+    if (filledCount === SLOT_COUNT) {
+      setNotice(
+        "as 8 páginas já têm foto. toque em uma página para trocar ou remover.",
+      );
+      return;
     }
-    if (hasSizeError) {
-      setToastMessage("A imagem deve ter no máximo 5MB.");
-      setTimeout(() => setToastMessage(""), 3000);
+    pickFiles(null);
+  };
+
+  const handlePick = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length > 0) placeFiles(files, pickTargetRef.current);
+  };
+
+  const activateSlot = (index: number) => {
+    if (wasDragged()) return;
+    if (!isSwapping) {
+      setNotice("");
+      if (slots[index]) setEditingIndex(index);
+      else pickFiles(index);
+      return;
     }
+    if (swapFrom === null) {
+      setSwapFrom(index);
+    } else if (swapFrom === index) {
+      setSwapFrom(null);
+    } else {
+      swap(swapFrom, index);
+      stopSwapping();
+    }
+  };
+
+  const toggleSwapping = () => {
+    setNotice("");
+    if (isSwapping) stopSwapping();
+    else setIsSwapping(true);
+  };
+
+  const trackFiles = (event: DragEvent) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    setIsReceiving(true);
+    setFileOver(findSlot(event.target));
+  };
+
+  const stopReceiving = () => {
+    setIsReceiving(false);
+    setFileOver(null);
+  };
+
+  const leaveFiles = (event: DragEvent) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    stopReceiving();
+  };
+
+  const dropFiles = (event: DragEvent) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    stopReceiving();
+    stopSwapping();
+    placeFiles(Array.from(event.dataTransfer.files), findSlot(event.target));
+  };
+
+  const generate = () => {
+    if (filledCount === SLOT_COUNT) navigate("/download");
+    else setIsConfirming(true);
   };
 
   const closeEditor = () => setEditingIndex(null);
 
+  const message =
+    swapStage === "source"
+      ? "escolha a página de origem"
+      : swapStage === "target"
+        ? "escolha a página de destino"
+        : isReceiving
+          ? "solte para colocar no zine"
+          : notice;
+
   return (
-    <motion.div
+    <motion.main
+      className="upload"
       variants={pageVariants}
       initial="initial"
       animate="animate"
       exit="exit"
-      style={{
-        width: "100%",
-        height: "100dvh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "60px 30px",
-        overflow: "hidden",
-        position: "relative",
+      onDragEnter={trackFiles}
+      onDragOver={trackFiles}
+      onDragLeave={leaveFiles}
+      onDrop={dropFiles}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isSwapping) stopSwapping();
       }}
     >
-      <div
-        style={{
-          width: "50px",
-          height: "50px",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <ZineScribble alive />
+      <header className="upload__header">
+        <div className="upload__scribble">
+          <ZineScribble alive />
+        </div>
+        <h1 className="upload__title">envie as imagens para criar seu zine</h1>
+        <div className="upload__controls">
+          <p className="upload__count">
+            {filledCount}/{SLOT_COUNT} páginas
+          </p>
+          <InkButton seed={51} onClick={requestPhotos}>
+            enviar várias fotos
+          </InkButton>
+          <InkButton
+            seed={52}
+            disabled={filledCount === 0}
+            aria-pressed={isSwapping}
+            onClick={toggleSwapping}
+          >
+            {isSwapping ? "cancelar troca" : "trocar ordem"}
+          </InkButton>
+        </div>
+      </header>
+
+      <div className="upload__status" role="status">
+        {message && (
+          <p className="ink-framed upload__notice">
+            <InkFrame variant="button" fill="paper" seed={53} />
+            {message}
+          </p>
+        )}
       </div>
 
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          width: "100%",
-          gap: "40px",
-        }}
+      <section
+        className={`ink-framed sheet ${isReceiving ? "sheet--receiving" : ""}`}
+        aria-label="páginas do zine"
       >
-        <p
-          style={{
-            fontSize: "12px",
-            color: "var(--ink)",
-            fontWeight: 700,
-          }}
-        >
-          envie as imagens para criar seu zine
-        </p>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
-            gap: "12px",
-            width: "100%",
-            maxWidth: "600px",
-          }}
-        >
-          {slots.map((slot, i) => (
-            <div
-              key={i}
-              className="ink-framed"
-              onClick={() => !slot && fileInputRefs.current[i]?.click()}
-              style={{
-                width: "100%",
-                aspectRatio: "1/1.5",
-                position: "relative",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                cursor: slot ? "default" : "pointer",
-              }}
-            >
-              <div
-                className="ink-framed"
-                style={{
-                  position: "absolute",
-                  bottom: "4px",
-                  left: "4px",
-                  color: "var(--ink)",
-                  padding: "3px 6px",
-                  fontSize: "8px",
-                  fontWeight: 800,
-                  textTransform: "uppercase",
-                  pointerEvents: "none",
-                  zIndex: 2,
-                }}
-              >
-                <InkFrame
-                  variant="button"
-                  fill="paper"
-                  strokeWidth={1}
-                  seed={i + 31}
-                />
-                {PAGE_LABELS[i]}
-              </div>
-
-              {!slot && (
-                <>
-                  <InkFrame variant="slot" seed={i + 11} />
-
-                  <div
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      pointerEvents: "none",
-                    }}
-                  >
-                    <InkIcon name="upload" />
-                  </div>
-                </>
+        {isSheet && (
+          <p className="sheet__legend">fileira superior · gira 180° no pdf</p>
+        )}
+        <div className="sheet__grid">
+          {order.map((index, position) => (
+            <Fragment key={index}>
+              {isSheet && position === SHEET_COLUMNS && (
+                <div className="sheet__fold" aria-hidden="true">
+                  <span className="sheet__cut">
+                    <InkIcon name="scissors" size={14} />
+                    corte
+                  </span>
+                </div>
               )}
-
-              {slot && (
-                <>
-                  <img
-                    src={slot.previewUrl}
-                    alt=""
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: "4px",
-                      right: "4px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "4px",
-                      zIndex: 3,
-                    }}
-                  >
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removePhoto(i);
-                      }}
-                      style={{
-                        width: "24px",
-                        height: "24px",
-                        background: "var(--paper)",
-                        border: "none",
-                        padding: "2px",
-                        cursor: "pointer",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                      }}
-                    >
-                      <InkIcon name="close" />
-                    </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingIndex(i);
-                      }}
-                      style={{
-                        width: "24px",
-                        height: "24px",
-                        background: "var(--paper)",
-                        border: "none",
-                        padding: "4px",
-                        cursor: "pointer",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                      }}
-                    >
-                      <InkIcon name="edit" />
-                    </button>
-                  </div>
-                </>
-              )}
-              <input
-                type="file"
-                multiple
-                accept="image/*"
-                ref={(el) => {
-                  fileInputRefs.current[i] = el;
-                }}
-                style={{ display: "none" }}
-                onChange={(e) => handleUpload(i, e)}
+              <UploadSlot
+                index={index}
+                slot={slots[index]}
+                swapStage={swapStage}
+                isSource={swapFrom === index || drag?.from === index}
+                isOver={
+                  fileOver === index ||
+                  (drag !== null && drag.over === index && drag.from !== index)
+                }
+                onActivate={activateSlot}
+                onGrab={startDrag}
               />
-            </div>
+            </Fragment>
           ))}
         </div>
-        <button
-          onClick={() =>
-            slots.some((slot) => slot !== null)
-              ? navigate("/download")
-              : (setToastMessage("Envie pelo menos 1 foto"),
-                setTimeout(() => setToastMessage(""), 3000))
-          }
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--ink)",
-            fontSize: "0.9rem",
-            fontWeight: "800",
-            textDecoration: "underline",
-            cursor: "pointer",
-          }}
+      </section>
+
+      <div className="upload__bar">
+        <InkButton
+          strong
+          seed={54}
+          disabled={filledCount === 0}
+          aria-describedby={filledCount === 0 ? "upload-hint" : undefined}
+          onClick={generate}
         >
           gerar meu zine
-        </button>
-      </div>
-
-      <div style={{ width: "30px", height: "30px" }}>
-        <ZineFace alive />
-      </div>
-
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -50, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -100, x: "-50%" }}
-            className="ink-framed"
-            style={{
-              position: "absolute",
-              top: "50px",
-              left: "50%",
-              width: "280px",
-              height: "60px",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 100,
-            }}
-          >
-            <InkFrame variant="box" fill="paper" seed={5} />
-            <span
-              style={{
-                color: "var(--ink)",
-                fontWeight: 800,
-                fontSize: "12px",
-                textAlign: "center",
-                zIndex: 1,
-                padding: "0 10px",
-                textTransform: "uppercase",
-              }}
-            >
-              {toastMessage}
-            </span>
-          </motion.div>
+        </InkButton>
+        {filledCount === 0 && (
+          <p id="upload-hint" className="upload__hint">
+            envie pelo menos 1 foto para gerar
+          </p>
         )}
-      </AnimatePresence>
+      </div>
+
+      <footer className="upload__face">
+        <ZineFace alive />
+      </footer>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={handlePick}
+      />
+
+      {draggedSlot && (
+        <div ref={placeGhost} className="slot-ghost" aria-hidden="true">
+          <img src={draggedSlot.previewUrl} alt="" />
+        </div>
+      )}
 
       <AnimatePresence>
         {editingIndex !== null && editingSlot && (
           <ImageEditor
-            key={editingSlot.originalUrl}
+            key="editor"
             slot={editingSlot}
             onCancel={closeEditor}
             onRemove={() => {
               closeEditor();
               removePhoto(editingIndex);
             }}
+            onReplace={(file) => placeFiles([file], editingIndex)}
             onSave={async (transform, image) => {
               await updateTransform(editingIndex, transform, image);
               closeEditor();
             }}
           />
         )}
+        {isConfirming && (
+          <InkDialog
+            key="confirm"
+            title="gerar com páginas em branco?"
+            onClose={() => setIsConfirming(false)}
+          >
+            <p className="dialog__text">
+              você preencheu {filledCount} de {SLOT_COUNT} páginas. as páginas
+              vazias sairão em branco no pdf para você desenhar à mão.
+            </p>
+            <div className="dialog__actions">
+              <button
+                type="button"
+                className="ink-link"
+                onClick={() => setIsConfirming(false)}
+              >
+                voltar
+              </button>
+              <InkButton
+                strong
+                seed={55}
+                onClick={() => {
+                  setIsConfirming(false);
+                  navigate("/download");
+                }}
+              >
+                gerar assim mesmo
+              </InkButton>
+            </div>
+          </InkDialog>
+        )}
       </AnimatePresence>
-    </motion.div>
+    </motion.main>
   );
 }

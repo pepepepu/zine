@@ -1,8 +1,6 @@
 import { createContext, useContext } from "react";
 import type { ZineTransform } from "../lib/imageTransform";
 
-export const SLOT_COUNT = 8;
-
 export interface ZineSlot {
   originalUrl: string;
   previewUrl: string;

@@ -1,0 +1,255 @@
+.upload {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 28px 20px 24px;
+  gap: 16px;
+}
+
+.upload__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.upload__scribble {
+  width: 50px;
+  height: 39px;
+}
+
+.upload__title {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.upload__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.upload__count {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.upload__status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  width: 100%;
+  min-height: 40px;
+  pointer-events: none;
+}
+
+.upload__notice {
+  max-width: 560px;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 420px;
+}
+
+.sheet--receiving::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  border: 2px dashed var(--ink);
+  background-color: var(--ink-wash);
+}
+
+.sheet__legend {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sheet__fold {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 18px;
+  background: linear-gradient(var(--ink-soft), var(--ink-soft)) center / 50% 2px
+    no-repeat;
+}
+
+.sheet__fold::before,
+.sheet__fold::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dotted var(--ink-soft);
+}
+
+.sheet__fold::before {
+  margin-right: auto;
+}
+
+.sheet__cut {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background-color: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.slot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.slot:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.slot--filled > .ink-frame {
+  z-index: 1;
+}
+
+.slot--marked::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background-color: var(--ink-soft);
+}
+
+.slot--marked:not(.slot--filled)::after {
+  z-index: -1;
+  background-color: var(--ink-wash-strong);
+}
+
+.slot__photo {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  object-fit: cover;
+}
+
+.slot__hint {
+  padding: 0 10px 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.slot__label {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  z-index: 2;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.slot-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.slot-ghost img {
+  width: 92px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  transform: translate(-50%, -50%) rotate(-3deg);
+}
+
+.upload__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% + 40px);
+  margin: 0 -20px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ink-wash-strong);
+  background-color: var(--paper);
+}
+
+.upload__hint {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.upload__face {
+  width: 30px;
+  height: 35px;
+  margin-top: auto;
+}
+
+@media (min-width: 768px) {
+  .upload {
+    --card: clamp(
+      112px,
+      min(calc((100dvh - 440px) / 3), calc((100vw - 108px) / 4)),
+      184px
+    );
+  }
+
+  .upload__count {
+    width: auto;
+    min-width: 12ch;
+  }
+
+  .sheet {
+    width: auto;
+    max-width: none;
+  }
+
+  .sheet__grid {
+    grid-template-columns: repeat(4, var(--card));
+    gap: 10px 16px;
+  }
+
+  .upload__bar {
+    position: static;
+    border-top: none;
+    background-color: transparent;
+  }
+}

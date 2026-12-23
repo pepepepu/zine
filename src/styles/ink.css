@@ -117,3 +117,48 @@
     animation: none;
   }
 }
+
+.ink-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ink-button--strong {
+  min-height: 50px;
+  padding: 0 26px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ink-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.ink-button[aria-pressed="true"] {
+  background-color: var(--ink-wash-strong);
+}
+
+.ink-button[aria-pressed="true"] > .ink-frame path {
+  fill: none;
+}
+
+.ink-link {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ink-link:disabled {
+  cursor: default;
+  opacity: 0.45;
+}

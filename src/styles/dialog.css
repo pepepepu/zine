@@ -1,0 +1,55 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background-color: var(--ink-overlay);
+}
+
+.dialog__sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 340px;
+  margin: auto;
+  padding: 24px 24px 12px;
+}
+
+.dialog__sheet:focus,
+.dialog__sheet:focus-visible {
+  outline: none;
+}
+
+.dialog__title {
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.dialog__text {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+.dialog__alert {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-bottom: 8px;
+}

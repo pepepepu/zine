@@ -5,6 +5,8 @@ const ICONS = {
   flip: "M12 3v3M12 10.5v3M12 18v3M8 7L3 17h5zM16 7l5 10h-5z",
   reset: "M4 5v5h5M4.6 10A8 8 0 1 1 4 14",
   rotate: "M20 5v5h-5M19.4 10A8 8 0 1 0 20 14",
+  scissors:
+    "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12",
   upload: "M12 16V4m0 0l-4 4m4-4l4 4M6 20h12",
 } as const;
 

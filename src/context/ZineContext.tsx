@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPreviewUrl, loadImage } from "../lib/imageRender";
 import { DEFAULT_TRANSFORM, type ZineTransform } from "../lib/imageTransform";
+import { SLOT_COUNT } from "../lib/zineLayout";
 import {
-  SLOT_COUNT,
   ZineContext,
   type ZineSlot,
   type ZineSlots,

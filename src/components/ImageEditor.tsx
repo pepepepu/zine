@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import {
   useEffect,
   useLayoutEffect,
@@ -6,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ChangeEvent,
   type PointerEvent,
 } from "react";
 import type { ZineSlot } from "../context/zineStore";
@@ -23,14 +23,19 @@ import {
   type ZineTransform,
 } from "../lib/imageTransform";
 import { useElementSize } from "../lib/useElementSize";
+import InkDialog from "./InkDialog";
 import InkFrame from "./InkFrame";
 import InkIcon from "./InkIcon";
 
-interface ImageEditorProps {
+interface EditorBodyProps {
   slot: ZineSlot;
   onCancel: () => void;
-  onRemove: () => void;
   onSave: (transform: ZineTransform, image: HTMLImageElement) => Promise<void>;
+}
+
+interface ImageEditorProps extends EditorBodyProps {
+  onRemove: () => void;
+  onReplace: (file: File) => string;
 }
 
 const subscribeToResize = (notify: () => void) => {
@@ -49,26 +54,12 @@ const toolStyle: CSSProperties = {
   justifyContent: "center",
   alignItems: "center",
   gap: "4px",
-  fontSize: "10px",
+  fontSize: "11px",
   fontWeight: 700,
   textTransform: "uppercase",
 };
 
-const linkStyle: CSSProperties = {
-  minHeight: "44px",
-  padding: "0 8px",
-  fontSize: "12px",
-  fontWeight: 700,
-  textDecoration: "underline",
-  textUnderlineOffset: "3px",
-};
-
-export default function ImageEditor({
-  slot,
-  onCancel,
-  onRemove,
-  onSave,
-}: ImageEditorProps) {
+function EditorBody({ slot, onCancel, onSave }: EditorBodyProps) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [transform, setTransform] = useState(slot.transform);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -165,204 +156,202 @@ export default function ImageEditor({
   const lockedStyle = { opacity: locked ? 0.45 : 1 };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.18 }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 200,
-        display: "flex",
-        padding: "12px",
-        overflowY: "auto",
-        backgroundColor: "var(--ink-overlay)",
-      }}
-    >
+    <>
       <div
         className="ink-framed"
-        role="dialog"
-        aria-modal="true"
-        aria-label="ajustar imagem"
-        style={{
-          width: "100%",
-          maxWidth: "340px",
-          margin: "auto",
-          padding: "24px 24px 12px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "12px",
-        }}
+        style={{ padding: "7px", width: "min(214px, 30dvh)" }}
       >
-        <InkFrame variant="box" fill="paper" seed={7} />
-
-        <p style={{ fontWeight: 800, fontSize: "14px" }}>AJUSTAR IMAGEM</p>
-
-        <div
-          className="ink-framed"
-          style={{ padding: "7px", width: "min(214px, 30dvh)" }}
-        >
-          <InkFrame variant="box" strokeWidth={2} seed={17} />
-          <canvas
-            ref={canvasRef}
-            onPointerDown={startDrag}
-            onPointerMove={drag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onLostPointerCapture={endDrag}
-            className="editor-canvas"
-          />
-          {loadFailed && (
-            <p
-              role="alert"
-              style={{
-                position: "absolute",
-                inset: "14px",
-                display: "flex",
-                alignItems: "center",
-                textAlign: "center",
-                fontSize: "11px",
-                fontWeight: 700,
-              }}
-            >
-              não foi possível abrir esta foto. o arquivo pode estar corrompido
-              ou em um formato que o navegador não lê. remova e envie de novo em
-              jpg ou png.
-            </p>
-          )}
-        </div>
-
-        {!loadFailed && (
-          <p style={{ fontSize: "10px", fontWeight: 600 }}>
-            arraste a foto para enquadrar
+        <InkFrame variant="box" strokeWidth={2} seed={17} />
+        <canvas
+          ref={canvasRef}
+          onPointerDown={startDrag}
+          onPointerMove={drag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
+          className="editor-canvas"
+        />
+        {loadFailed && (
+          <p
+            role="alert"
+            style={{
+              position: "absolute",
+              inset: "14px",
+              display: "flex",
+              alignItems: "center",
+              textAlign: "center",
+              fontSize: "11px",
+              fontWeight: 700,
+            }}
+          >
+            não foi possível abrir esta foto. o arquivo pode estar corrompido ou
+            em um formato que o navegador não lê. troque por um jpg ou png.
           </p>
         )}
+      </div>
 
-        <div
-          style={{ display: "flex", gap: "8px", width: "100%", ...lockedStyle }}
+      {!loadFailed && (
+        <p style={{ fontSize: "11px", fontWeight: 600 }}>
+          arraste a foto para enquadrar
+        </p>
+      )}
+
+      <div
+        style={{ display: "flex", gap: "8px", width: "100%", ...lockedStyle }}
+      >
+        <button
+          type="button"
+          className="ink-framed"
+          disabled={locked}
+          onClick={() => update(rotateClockwise)}
+          style={toolStyle}
         >
-          <button
-            type="button"
-            className="ink-framed"
-            disabled={locked}
-            onClick={() => update(rotateClockwise)}
-            style={toolStyle}
-          >
-            <InkFrame variant="button" seed={41} />
-            <InkIcon name="rotate" size={18} />
-            girar
-          </button>
-          <button
-            type="button"
-            className="ink-framed"
-            disabled={locked}
-            aria-pressed={transform.flipH}
-            onClick={() => update(flipHorizontally)}
-            style={toolStyle}
-          >
-            <InkFrame variant="button" seed={42} />
-            <InkIcon name="flip" size={18} />
-            espelhar
-          </button>
-          <button
-            type="button"
-            className="ink-framed"
-            disabled={locked}
-            onClick={() => update(() => DEFAULT_TRANSFORM)}
-            style={toolStyle}
-          >
-            <InkFrame variant="button" seed={43} />
-            <InkIcon name="reset" size={18} />
-            resetar
-          </button>
-        </div>
+          <InkFrame variant="button" seed={41} />
+          <InkIcon name="rotate" size={18} />
+          girar
+        </button>
+        <button
+          type="button"
+          className="ink-framed"
+          disabled={locked}
+          aria-pressed={transform.flipH}
+          onClick={() => update(flipHorizontally)}
+          style={toolStyle}
+        >
+          <InkFrame variant="button" seed={42} />
+          <InkIcon name="flip" size={18} />
+          espelhar
+        </button>
+        <button
+          type="button"
+          className="ink-framed"
+          disabled={locked}
+          onClick={() => update(() => DEFAULT_TRANSFORM)}
+          style={toolStyle}
+        >
+          <InkFrame variant="button" seed={43} />
+          <InkIcon name="reset" size={18} />
+          resetar
+        </button>
+      </div>
 
-        <label
+      <label
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          width: "100%",
+          fontSize: "11px",
+          fontWeight: 700,
+          ...lockedStyle,
+        }}
+      >
+        ZOOM
+        <input
+          type="range"
+          min={MIN_ZOOM}
+          max={MAX_ZOOM}
+          step="0.01"
+          value={transform.zoom}
+          disabled={locked}
+          onChange={(event) => {
+            const zoom = Number(event.target.value);
+            update((source, current) => zoomTo(source, current, zoom));
+          }}
+          className="ink-range"
+        />
+        <output style={{ minWidth: "4ch", textAlign: "right" }}>
+          {transform.zoom.toFixed(1)}x
+        </output>
+      </label>
+
+      {saveFailed && (
+        <p role="alert" style={{ fontSize: "11px", fontWeight: 700 }}>
+          não foi possível salvar o ajuste. tente de novo.
+        </p>
+      )}
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          width: "100%",
+        }}
+      >
+        <button type="button" onClick={onCancel} className="ink-link">
+          CANCELAR
+        </button>
+        <button
+          type="button"
+          className="ink-framed"
+          disabled={locked}
+          onClick={save}
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            width: "100%",
-            fontSize: "11px",
-            fontWeight: 700,
+            minHeight: "48px",
+            padding: "0 28px",
+            fontSize: "14px",
+            fontWeight: 800,
+            textTransform: "uppercase",
             ...lockedStyle,
           }}
         >
-          ZOOM
-          <input
-            type="range"
-            min={MIN_ZOOM}
-            max={MAX_ZOOM}
-            step="0.01"
-            value={transform.zoom}
-            disabled={locked}
-            onChange={(event) => {
-              const zoom = Number(event.target.value);
-              update((source, current) => zoomTo(source, current, zoom));
-            }}
-            className="ink-range"
-          />
-          <output style={{ minWidth: "4ch", textAlign: "right" }}>
-            {transform.zoom.toFixed(1)}x
-          </output>
-        </label>
+          <InkFrame variant="button" fill="hatch" strokeWidth={2.8} seed={44} />
+          salvar
+        </button>
+      </div>
+    </>
+  );
+}
 
-        {saveFailed && (
-          <p role="alert" style={{ fontSize: "11px", fontWeight: 700 }}>
-            não foi possível salvar o ajuste. tente de novo.
-          </p>
-        )}
+export default function ImageEditor({
+  slot,
+  onCancel,
+  onRemove,
+  onReplace,
+  onSave,
+}: ImageEditorProps) {
+  const [rejection, setRejection] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            width: "100%",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onCancel}
-            style={{ ...linkStyle, textTransform: "uppercase" }}
-          >
-            cancelar
-          </button>
-          <button
-            type="button"
-            className="ink-framed"
-            disabled={locked}
-            onClick={save}
-            style={{
-              minHeight: "48px",
-              padding: "0 28px",
-              fontSize: "14px",
-              fontWeight: 800,
-              textTransform: "uppercase",
-              ...lockedStyle,
-            }}
-          >
-            <InkFrame
-              variant="button"
-              fill="hatch"
-              strokeWidth={2.8}
-              seed={44}
-            />
-            salvar
-          </button>
-        </div>
+  const replace = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) setRejection(onReplace(file));
+    event.target.value = "";
+  };
 
+  return (
+    <InkDialog title="ajustar imagem" onClose={onCancel}>
+      <EditorBody
+        key={slot.originalUrl}
+        slot={slot}
+        onCancel={onCancel}
+        onSave={onSave}
+      />
+      {rejection && (
+        <p role="alert" className="dialog__alert">
+          {rejection}
+        </p>
+      )}
+      <div className="dialog__actions">
         <button
           type="button"
-          disabled={isSaving}
-          onClick={onRemove}
-          style={{ ...linkStyle, fontSize: "11px", fontWeight: 600 }}
+          className="ink-link"
+          onClick={() => inputRef.current?.click()}
         >
+          trocar foto
+        </button>
+        <button type="button" className="ink-link" onClick={onRemove}>
           remover foto
         </button>
       </div>
-    </motion.div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={replace}
+      />
+    </InkDialog>
   );
 }
