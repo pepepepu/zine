@@ -1,73 +1,69 @@
-# 📖 Zine 📖
+<p align="center"><img src="docs/banner.png" alt="Rabisque o mundo. Dobre o resto." width="100%" /></p>
+
+<h1 align="center">zine</h1>
 
 <p align="center">
-<img src="/src/assets/readme-images/0-zine-cover.png" alt="Capa do Projeto Zine" width="100%"/>
+  <strong>Rabisque o mundo. Dobre o resto.</strong><br />
+  <sub>Transforme até 8 fotos em um PDF A4 pronto para imprimir, recortar e dobrar em um mini-zine.</sub>
 </p>
 
-> Rabisque o mundo. Dobre o resto. Uma ferramenta web minimalista para transformar suas fotos em fanzines físicos de 8 páginas.
-
-O **Zine** nasceu do amor pela cultura DIY (Do It Yourself) e pelas publicações independentes. Ele resolve o maior problema de quem quer criar um zine em casa: **a matemática da impressão**. Você escolhe as fotos, e o Zine posiciona, gira e monta tudo em uma única folha A4 pronta para imprimir, cortar e dobrar.
-
----
-
-## ⚡ Recursos
-
-- **Upload em ordem de leitura:** envie até 8 fotos de uma vez (5 MB cada), por seleção ou arrastando. A segunda foto vai para a página 1, não para o verso.
-- **Ajuste não destrutivo:** zoom, enquadramento, giro e espelhamento ficam salvos como ajustes. A foto original é preservada e pode ser reeditada quantas vezes você quiser.
-- **Troca de ordem:** arraste páginas com o mouse ou use o modo "trocar ordem" por toque e teclado.
-- **PDF pronto para imprimir:** folha A4 em paisagem, fileira superior girada em 180°, dobras, recorte e corte central marcados.
-- **Prévia antes de baixar:** veja a capa do livrinho ou a folha A4 completa.
-- **Guia de dobra ilustrado:** 5 passos desenhados, acessíveis de qualquer tela.
-- **Tudo no navegador:** as fotos não são enviadas para nenhum servidor. Elas ficam em memória e somem ao recarregar a página.
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-F6F4EF?style=flat-square&logo=react&logoColor=F6F4EF&labelColor=0038A8" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-6-F6F4EF?style=flat-square&logo=typescript&logoColor=F6F4EF&labelColor=0038A8" alt="TypeScript 6" />
+  <img src="https://img.shields.io/badge/Vite-8-F6F4EF?style=flat-square&logo=vite&logoColor=F6F4EF&labelColor=0038A8" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/React_Router-7-F6F4EF?style=flat-square&logo=reactrouter&logoColor=F6F4EF&labelColor=0038A8" alt="React Router 7" />
+  <img src="https://img.shields.io/badge/Framer_Motion-12-F6F4EF?style=flat-square&logo=framer&logoColor=F6F4EF&labelColor=0038A8" alt="Framer Motion 12" />
+  <img src="https://img.shields.io/badge/jsPDF-4-F6F4EF?style=flat-square&labelColor=0038A8" alt="jsPDF 4" />
+  <img src="https://img.shields.io/badge/Canvas-2D-F6F4EF?style=flat-square&labelColor=0038A8" alt="Canvas 2D" />
+</p>
 
 ---
 
-## ✂️ Como montar seu zine
+## A história
 
-1. Recorte as margens da folha.
-2. Dobre ao meio na horizontal.
-3. Dobre as 4 colunas em sanfona.
-4. Abra a folha e corte apenas a linha com tesoura no centro.
-5. Dobre na horizontal de novo, empurre as pontas até abrir em cruz e feche como um livrinho.
+Todo mundo tem foto parada no celular que merecia virar papel. O problema é o caminho: abrir um diagramador, descobrir qual página fica de cabeça para baixo, errar a ordem e desistir na terceira impressão. O Zine nasceu para pular essa parte. Você escolhe as fotos, ele encaixa tudo em uma única folha A4 e, com um corte e algumas dobras, a folha vira uma revistinha de 8 páginas, sem cola e sem grampos. A cara é a de um caderno de escola: caneta esferográfica azul sobre papel creme, com traço torto, rabiscos feitos à mão e um rostinho de língua para fora no rodapé.
+
+## O que ele faz
+
+| | |
+| --- | --- |
+| **Montagem das 8 páginas** | Encaixa tudo em uma folha A4 e gira a fileira superior em 180°, para nenhuma página sair de ponta-cabeça. |
+| **Upload múltiplo e arraste** | Envie várias fotos de uma vez ou arraste os arquivos para a grade. Elas entram na ordem de leitura, com até 5 MB cada. |
+| **Reordenação livre** | Arraste as páginas no desktop ou use o modo "trocar ordem" no celular e no teclado. |
+| **Ajuste não destrutivo** | Zoom de até 3×, enquadramento sem bordas vazias, girar, espelhar, resetar e trocar foto. O original fica guardado enquanto você edita. |
+| **Páginas em branco** | Dá para gerar com menos de 8 fotos e desenhar o resto à mão depois de imprimir. |
+| **Guia de dobra ilustrado** | Cinco passos desenhados dentro do app, que entram em cena em stop-motion. |
+| **Prévia antes de baixar** | Alterne entre a capa e a folha A4 completa. |
+| **PDF pronto para impressão** | A4 em paisagem, fotos em 314 dpi e guias só em azul esferográfico: recorte, dobra e corte central têm traços diferentes, com tesoura em vetor e passo a passo no topo. |
+
+## Feito para o celular
+
+O editor e a tela de download cabem inteiros em `100dvh`, sem rolar a página. Os botões têm pelo menos 44 px de altura de toque, e o ajuste da foto acompanha o dedo mesmo quando ele sai do quadro, com imagem nítida em tela retina.
+
+O PDF começa a ser montado assim que a última tela abre. Quando você toca em "baixar meu zine", o arquivo já existe e o download sai direto do toque. Se o link foi aberto dentro do Instagram ou do Facebook, o app avisa e explica como continuar no navegador.
+
+Tudo usa só duas cores: papel creme `#F6F4EF` e azul esferográfico `#0038A8`. O nome, os rabiscos e o rostinho foram desenhados à mão e escaneados.
+
+## Privacidade e cuidado técnico
+
+- **Tudo no navegador:** nenhuma foto sai do aparelho. Não tem servidor, não tem conta, e recarregar a página apaga tudo.
+- **Memória sob controle:** cada página é exportada em 680×1020 px, o equivalente a 314 dpi no papel, para respeitar os limites de Canvas do celular.
+- **Limpeza automática:** as URLs `blob:` são revogadas ao ajustar, trocar ou remover uma foto, ao começar um novo zine e ao sair da tela de download.
+- **Carregamento leve:** o `jsPDF` só é baixado na tela final.
+- **Erros sem surpresa:** arquivos inválidos, acima de 5 MB ou ilegíveis geram um aviso claro, sem derrubar o resto do zine.
+- **Acessibilidade e movimento:** os modais fecham com Esc, prendem o foco e o devolvem ao sair. As animações respeitam `prefers-reduced-motion`.
+
+## Por baixo do capô
+
+| Interface & Render | Ferramentas & Deploy |
+| --- | --- |
+| React 19 + TypeScript 6 | Vite 8 |
+| CSS com tokens e molduras SVG geradas de forma determinística | ESLint + typescript-eslint |
+| Framer Motion 12 nas transições de tela | Martian Mono via Google Fonts |
+| React Router 7 | Web App Manifest |
+| Canvas 2D no editor e na exportação | Vercel: [make-my-zine.vercel.app](https://make-my-zine.vercel.app/) |
+| jsPDF 4 sob demanda | |
 
 ---
 
-## 🖊️ Linguagem visual
-
-Duas cores e suas opacidades: papel `#f6f4ef` e tinta `#0038a8`. A tipografia é a `Martian Mono`. Os desenhos autorais foram feitos à mão, escaneados e usados com o traço original. As molduras são geradas em SVG com pequenas irregularidades, e as animações respeitam a preferência por movimento reduzido.
-
----
-
-## 🧱 Arquitetura
-
-| Caminho                     | Responsabilidade                                     |
-| --------------------------- | ---------------------------------------------------- |
-| `src/pages`                 | Home, editor e download                              |
-| `src/components`            | Molduras, botões, modais, slots, editor e prévias    |
-| `src/context`               | Estado das 8 páginas e ciclo de vida das imagens     |
-| `src/lib/imageTransform.ts` | Matemática de enquadramento, giro e espelhamento     |
-| `src/lib/zineLayout.ts`     | Rótulos, ordem da folha e ordem de leitura           |
-| `src/lib/sheetGeometry.ts`  | Medidas da folha A4, usadas no PDF e na prévia       |
-| `src/lib/zinePdf.ts`        | Montagem do PDF, carregada sob demanda com o `jsPDF` |
-| `src/svgData`               | Traços autorais                                      |
-
-**Tecnologias:** React, TypeScript, Vite, React Router, Framer Motion, jsPDF e Canvas API.
-
----
-
-## 🚀 Rodando localmente
-
-```bash
-npm install
-npm run dev
-```
-
-Outros comandos: `npm run build`, `npm run lint` e `npm run preview`.
-
----
-
-Nascido do atrito entre o analógico e o pixel, e de um amor pela estética crua e imperfeita do "faça você mesmo".
-Rabiscado pelas mãos de Pedro Paulo (PP). Desenvolvedor, designer e um artesão digital que transforma a rigidez do código em recortes, dobras e texturas táteis.
-
-- 📧 **E-mail:** [spedrobreno.2012@hotmail.com](mailto:spedrobreno.2012@hotmail.com)
-- 💼 **LinkedIn:** [linkedin.com/in/pp-oliveira](https://www.linkedin.com/in/pp-oliveira/)
+<p align="center"><sub>Feito por Pedro Paulo, com caneta azul, papel dobrado e uma tesoura sempre por perto.</sub></p>
