@@ -25,12 +25,19 @@ const hasFiles = (event: DragEvent) =>
 
 export default function UploadScreen() {
   const navigate = useNavigate();
-  const { slots, setPhoto, updateTransform, removePhoto, swapSlots } =
-    useZine();
+  const {
+    slots,
+    setPhoto,
+    updateTransform,
+    removePhoto,
+    swapSlots,
+    clearZine,
+  } = useZine();
   const [notice, setNotice] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [isReceiving, setIsReceiving] = useState(false);
@@ -151,6 +158,13 @@ export default function UploadScreen() {
     else setIsConfirming(true);
   };
 
+  const clearAll = () => {
+    setIsClearing(false);
+    stopSwapping();
+    setNotice("");
+    clearZine();
+  };
+
   const closeEditor = () => setEditingIndex(null);
 
   const message =
@@ -240,6 +254,14 @@ export default function UploadScreen() {
       </div>
 
       <section className="upload__actions" aria-label="gerar">
+        <button
+          type="button"
+          className="ink-link upload__clear"
+          disabled={filledCount === 0}
+          onClick={() => setIsClearing(true)}
+        >
+          remover todas as fotos
+        </button>
         <InkButton
           strong
           seed={54}
@@ -296,6 +318,30 @@ export default function UploadScreen() {
         )}
         {isGuideOpen && (
           <ZineGuideDialog key="guide" onClose={() => setIsGuideOpen(false)} />
+        )}
+        {isClearing && (
+          <InkDialog
+            key="clear"
+            title="remover todas as fotos?"
+            onClose={() => setIsClearing(false)}
+          >
+            <p className="dialog__text">
+              as fotos e os ajustes das {SLOT_COUNT} páginas serão apagados. não
+              dá para desfazer.
+            </p>
+            <div className="dialog__actions">
+              <button
+                type="button"
+                className="ink-link"
+                onClick={() => setIsClearing(false)}
+              >
+                cancelar
+              </button>
+              <InkButton strong seed={56} onClick={clearAll}>
+                remover todas
+              </InkButton>
+            </div>
+          </InkDialog>
         )}
         {isConfirming && (
           <InkDialog

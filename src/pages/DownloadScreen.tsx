@@ -159,7 +159,6 @@ function DownloadStage({ slots }: { slots: ZineSlots }) {
           <InkDialog
             key="browser"
             title="abra no navegador"
-            scrapbook
             onClose={closeDialog}
           >
             <p className="dialog__text">

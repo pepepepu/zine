@@ -23,6 +23,22 @@
 .splash__z {
   position: absolute;
   width: 200%;
+  animation: splash-z 960ms step-end infinite;
+}
+
+@keyframes splash-z {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translate(5px, -4px) rotate(0.5deg);
+  }
+  50% {
+    transform: translate(-4px, 3px) rotate(-0.35deg);
+  }
+  75% {
+    transform: translate(3px, 5px) rotate(0.2deg);
+  }
 }
 
 .splash__header,
@@ -120,6 +136,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .splash__z {
+    animation: none;
+  }
+
   .cta__arrow {
     transition: none;
   }

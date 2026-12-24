@@ -8,40 +8,20 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background-color: var(--ink-overlay);
-  animation: dialog-fade 180ms ease-out backwards;
+  animation: backdrop-in 260ms step-end backwards;
 }
 
 .dialog--leaving {
   pointer-events: none;
-  animation: dialog-fade-out 180ms ease-in both;
-}
-
-.dialog--scrapbook {
-  animation: backdrop-in 260ms step-end backwards;
-}
-
-.dialog--scrapbook .dialog__sheet {
-  animation: scrapbook-in 340ms step-end backwards;
-}
-
-.dialog--scrapbook.dialog--leaving {
   animation: backdrop-out 200ms step-end both;
 }
 
-.dialog--scrapbook.dialog--leaving .dialog__sheet {
+.dialog .dialog__sheet {
+  animation: scrapbook-in 340ms step-end backwards;
+}
+
+.dialog--leaving .dialog__sheet {
   animation: scrapbook-out 200ms step-end both;
-}
-
-@keyframes dialog-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes dialog-fade-out {
-  to {
-    opacity: 0;
-  }
 }
 
 @keyframes backdrop-in {
@@ -113,13 +93,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialog--scrapbook,
-  .dialog--scrapbook.dialog--leaving {
-    animation: none;
-  }
-
-  .dialog--scrapbook .dialog__sheet,
-  .dialog--scrapbook.dialog--leaving .dialog__sheet {
+  .dialog,
+  .dialog.dialog--leaving,
+  .dialog .dialog__sheet,
+  .dialog--leaving .dialog__sheet {
     animation: none;
   }
 }

@@ -13,7 +13,7 @@ export default function ZineGuideDialog({
   onClose,
 }: ZineGuideDialogProps) {
   return (
-    <InkDialog title={title} onClose={onClose} wide closable scrapbook>
+    <InkDialog title={title} onClose={onClose} wide closable>
       <p className="dialog__text">
         um zine é uma revistinha de 8 páginas feita dobrando uma única folha A4,
         sem cola e sem grampos.

@@ -14,7 +14,6 @@ interface InkDialogProps {
   title: string;
   wide?: boolean;
   closable?: boolean;
-  scrapbook?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -56,7 +55,6 @@ export default function InkDialog({
   title,
   wide = false,
   closable = false,
-  scrapbook = false,
   onClose,
   children,
 }: InkDialogProps) {
@@ -124,17 +122,9 @@ export default function InkDialog({
     return () => window.clearTimeout(timer);
   }, [isPresent, safeToRemove]);
 
-  const classes = [
-    "dialog",
-    scrapbook && "dialog--scrapbook",
-    !isPresent && "dialog--leaving",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return createPortal(
     <div
-      className={classes}
+      className={isPresent ? "dialog" : "dialog dialog--leaving"}
       onPointerDown={(event) => {
         pressedBackdropRef.current = event.target === event.currentTarget;
       }}
