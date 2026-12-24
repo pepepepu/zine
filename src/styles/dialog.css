@@ -3,10 +3,125 @@
   inset: 0;
   z-index: 200;
   display: flex;
-  padding: 12px;
+  padding: 16px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   background-color: var(--ink-overlay);
+  animation: dialog-fade 180ms ease-out backwards;
+}
+
+.dialog--leaving {
+  pointer-events: none;
+  animation: dialog-fade-out 180ms ease-in both;
+}
+
+.dialog--scrapbook {
+  animation: backdrop-in 260ms step-end backwards;
+}
+
+.dialog--scrapbook .dialog__sheet {
+  animation: scrapbook-in 340ms step-end backwards;
+}
+
+.dialog--scrapbook.dialog--leaving {
+  animation: backdrop-out 200ms step-end both;
+}
+
+.dialog--scrapbook.dialog--leaving .dialog__sheet {
+  animation: scrapbook-out 200ms step-end both;
+}
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-in {
+  0% {
+    background-color: var(--ink-wash-strong);
+  }
+  40% {
+    background-color: var(--ink-veil);
+  }
+  100% {
+    background-color: var(--ink-overlay);
+  }
+}
+
+@keyframes backdrop-out {
+  0% {
+    background-color: var(--ink-overlay);
+  }
+  35% {
+    background-color: var(--ink-veil);
+  }
+  70% {
+    background-color: var(--ink-wash-strong);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes scrapbook-in {
+  0% {
+    transform: translateY(26px) rotate(-3.5deg) scale(0.94);
+  }
+  20% {
+    transform: translateY(13px) rotate(-1.8deg) scale(0.97);
+  }
+  40% {
+    transform: translateY(1px) rotate(0.5deg) scale(1);
+  }
+  60% {
+    transform: translateY(-4px) rotate(1.3deg) scale(1.01);
+  }
+  80% {
+    transform: translateY(1px) rotate(-0.5deg) scale(1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes scrapbook-out {
+  0% {
+    transform: translateY(-3px) rotate(1deg) scale(1.01);
+  }
+  25% {
+    transform: translateY(6px) rotate(-1.2deg) scale(0.98);
+  }
+  50% {
+    transform: translateY(16px) rotate(-2.4deg) scale(0.96);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(26px) rotate(-3.5deg) scale(0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(26px) rotate(-3.5deg) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog--scrapbook,
+  .dialog--scrapbook.dialog--leaving {
+    animation: none;
+  }
+
+  .dialog--scrapbook .dialog__sheet,
+  .dialog--scrapbook.dialog--leaving .dialog__sheet {
+    animation: none;
+  }
 }
 
 .dialog__sheet {
@@ -25,7 +140,23 @@
   outline: none;
 }
 
+.dialog__sheet--wide {
+  gap: 16px;
+  max-width: 580px;
+}
+
+.dialog__close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
 .dialog__title {
+  padding: 0 28px;
   font-size: 14px;
   font-weight: 800;
   text-align: center;

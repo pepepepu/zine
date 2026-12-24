@@ -1,33 +1,25 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Fragment,
   useCallback,
   useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ImageEditor from "../components/ImageEditor";
-import { ZineFace, ZineScribble } from "../components/InkArt";
+import { ZineScribble } from "../components/InkArt";
 import InkButton from "../components/InkButton";
 import InkDialog from "../components/InkDialog";
 import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
 import UploadSlot, { type SwapStage } from "../components/UploadSlot";
+import ZineGuideDialog from "../components/ZineGuideDialog";
 import { useZine } from "../context/zineStore";
 import { pageVariants } from "../lib/motion";
 import { describeRejections, planUpload } from "../lib/uploadPlan";
-import { useMediaQuery } from "../lib/useMediaQuery";
 import { findSlot, useSlotDrag } from "../lib/useSlotDrag";
-import {
-  PAGE_LABELS,
-  READING_ORDER,
-  SHEET_ORDER,
-  SLOT_COUNT,
-} from "../lib/zineLayout";
-
-const SHEET_COLUMNS = 4;
+import { PAGE_LABELS, SHEET_ORDER, SLOT_COUNT } from "../lib/zineLayout";
 
 const hasFiles = (event: DragEvent) =>
   Array.from(event.dataTransfer.types).includes("Files");
@@ -36,10 +28,10 @@ export default function UploadScreen() {
   const navigate = useNavigate();
   const { slots, setPhoto, updateTransform, removePhoto, swapSlots } =
     useZine();
-  const isSheet = useMediaQuery("(min-width: 768px)");
   const [notice, setNotice] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [isReceiving, setIsReceiving] = useState(false);
@@ -49,7 +41,6 @@ export default function UploadScreen() {
 
   const filledCount = slots.filter((slot) => slot !== null).length;
   const editingSlot = editingIndex === null ? null : slots[editingIndex];
-  const order = isSheet ? SHEET_ORDER : READING_ORDER;
   const swapStage: SwapStage = !isSwapping
     ? "off"
     : swapFrom === null
@@ -187,57 +178,68 @@ export default function UploadScreen() {
         if (event.key === "Escape" && isSwapping) stopSwapping();
       }}
     >
-      <header className="upload__header">
-        <div className="upload__scribble">
+      <nav className="upload__nav" aria-label="navegação">
+        <Link to="/" className="ink-link upload__nav-item">
+          <InkIcon name="back" size={16} />
+          início
+        </Link>
+        <Link
+          to="/"
+          className="upload__scribble"
+          aria-label="Voltar para o início"
+        >
           <ZineScribble alive />
-        </div>
-        <h1 className="upload__title">envie as imagens para criar seu zine</h1>
-        <div className="upload__controls">
-          <p className="upload__count">
-            {filledCount}/{SLOT_COUNT} páginas
-          </p>
-          <InkButton seed={51} onClick={requestPhotos}>
-            enviar várias fotos
-          </InkButton>
-          <InkButton
-            seed={52}
-            disabled={filledCount === 0}
-            aria-pressed={isSwapping}
-            onClick={toggleSwapping}
+        </Link>
+        <button
+          type="button"
+          className="ink-link upload__nav-item"
+          onClick={() => setIsGuideOpen(true)}
+        >
+          <InkIcon name="fold" size={16} />
+          como dobrar?
+        </button>
+      </nav>
+
+      <div className="upload__body">
+        <section className="upload__panel" aria-label="fotos">
+          <div className="upload__heading">
+            <h1 className="upload__title">
+              <span className="upload__long">
+                envie as imagens para criar seu zine
+              </span>
+              <span className="upload__short">suas páginas</span>
+            </h1>
+            <p className="upload__count">
+              {filledCount}/{SLOT_COUNT}
+              <span className="upload__long"> páginas</span>
+            </p>
+          </div>
+          <div className="upload__controls">
+            <InkButton
+              seed={51}
+              aria-label="enviar várias fotos"
+              onClick={requestPhotos}
+            >
+              várias fotos
+            </InkButton>
+            <InkButton
+              seed={52}
+              disabled={filledCount === 0}
+              aria-pressed={isSwapping}
+              onClick={toggleSwapping}
+            >
+              {isSwapping ? "cancelar troca" : "trocar ordem"}
+            </InkButton>
+          </div>
+        </section>
+
+        <section className="sheet" aria-label="páginas do zine">
+          <div
+            className={`ink-framed sheet__grid ${isReceiving ? "sheet__grid--receiving" : ""}`}
           >
-            {isSwapping ? "cancelar troca" : "trocar ordem"}
-          </InkButton>
-        </div>
-      </header>
-
-      <div className="upload__status" role="status">
-        {message && (
-          <p className="ink-framed upload__notice">
-            <InkFrame variant="button" fill="paper" seed={53} />
-            {message}
-          </p>
-        )}
-      </div>
-
-      <section
-        className={`ink-framed sheet ${isReceiving ? "sheet--receiving" : ""}`}
-        aria-label="páginas do zine"
-      >
-        {isSheet && (
-          <p className="sheet__legend">fileira superior · gira 180° no pdf</p>
-        )}
-        <div className="sheet__grid">
-          {order.map((index, position) => (
-            <Fragment key={index}>
-              {isSheet && position === SHEET_COLUMNS && (
-                <div className="sheet__fold" aria-hidden="true">
-                  <span className="sheet__cut">
-                    <InkIcon name="scissors" size={14} />
-                    corte
-                  </span>
-                </div>
-              )}
+            {SHEET_ORDER.map((index) => (
               <UploadSlot
+                key={index}
                 index={index}
                 slot={slots[index]}
                 swapStage={swapStage}
@@ -249,12 +251,12 @@ export default function UploadScreen() {
                 onActivate={activateSlot}
                 onGrab={startDrag}
               />
-            </Fragment>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
 
-      <div className="upload__bar">
+      <section className="upload__actions" aria-label="gerar">
         <InkButton
           strong
           seed={54}
@@ -264,16 +266,18 @@ export default function UploadScreen() {
         >
           gerar meu zine
         </InkButton>
-        {filledCount === 0 && (
-          <p id="upload-hint" className="upload__hint">
-            envie pelo menos 1 foto para gerar
-          </p>
-        )}
-      </div>
-
-      <footer className="upload__face">
-        <ZineFace alive />
-      </footer>
+        <p id="upload-hint" className="upload__hint">
+          {filledCount === 0 && "envie pelo menos 1 foto para gerar"}
+        </p>
+        <div className="upload__status" role="status">
+          {message && (
+            <p className="ink-framed upload__notice">
+              <InkFrame variant="button" fill="paper" seed={53} />
+              {message}
+            </p>
+          )}
+        </div>
+      </section>
 
       <input
         ref={inputRef}
@@ -306,6 +310,9 @@ export default function UploadScreen() {
               closeEditor();
             }}
           />
+        )}
+        {isGuideOpen && (
+          <ZineGuideDialog key="guide" onClose={() => setIsGuideOpen(false)} />
         )}
         {isConfirming && (
           <InkDialog

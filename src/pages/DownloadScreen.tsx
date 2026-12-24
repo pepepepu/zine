@@ -7,6 +7,7 @@ import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
 import { useZine, type ZineSlot } from "../context/zineStore";
 import { loadImage, renderToCanvas } from "../lib/imageRender";
+import { TUTORIAL_URL } from "../lib/links";
 import { pageVariants } from "../lib/motion";
 import { INK_HEX, INK_RGB } from "../lib/theme";
 import { path1PP, path2PP, path3PP } from "../svgData/p-icon";
@@ -293,37 +294,16 @@ export default function DownloadScreen() {
         <button
           onClick={generateZine}
           disabled={isDownloading}
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--ink)",
-            fontSize: "0.9rem",
-            fontWeight: "800",
-            textDecoration: "underline",
-            cursor: "pointer",
-            padding: 0,
-            marginTop: "40px",
-            opacity: isDownloading ? 0.5 : 1,
-          }}
+          className="ink-link"
+          style={{ marginTop: "28px", fontSize: "14px", fontWeight: 800 }}
         >
           {isDownloading ? "rabiscando..." : "baixar meu zine"}
         </button>
 
         <button
-          onClick={() =>
-            window.open("https://vt.tiktok.com/ZSQawjksR/", "_blank")
-          }
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--ink)",
-            fontSize: "0.8rem",
-            fontWeight: "600",
-            textDecoration: "underline",
-            cursor: "pointer",
-            padding: 0,
-            marginTop: "15px",
-          }}
+          onClick={() => window.open(TUTORIAL_URL, "_blank")}
+          className="ink-link"
+          style={{ marginTop: "4px" }}
         >
           tutorial zine: tiktok
         </button>
@@ -334,19 +314,8 @@ export default function DownloadScreen() {
             navigate("/upload");
           }}
           disabled={isDownloading}
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--paper)",
-            backgroundColor: "var(--ink)",
-            fontSize: "0.8rem",
-            fontWeight: "600",
-            textDecoration: "underline",
-            cursor: "pointer",
-            padding: 0,
-            marginTop: "15px",
-            opacity: isDownloading ? 0.5 : 1,
-          }}
+          className="ink-link"
+          style={{ marginTop: "4px" }}
         >
           gerar um novo zine
         </button>
@@ -391,11 +360,10 @@ export default function DownloadScreen() {
               onClick={() => setShowBrowserWarning(false)}
               style={{
                 position: "absolute",
-                top: "12px",
-                right: "12px",
-                width: "24px",
-                height: "24px",
-                background: "transparent",
+                top: "6px",
+                right: "6px",
+                width: "44px",
+                height: "44px",
                 border: "none",
                 cursor: "pointer",
                 display: "flex",
@@ -404,7 +372,7 @@ export default function DownloadScreen() {
                 zIndex: 2,
               }}
             >
-              <InkIcon name="close" />
+              <InkIcon name="close" size={22} />
             </button>
 
             <p

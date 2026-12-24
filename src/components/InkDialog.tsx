@@ -1,4 +1,4 @@
-import { motion, useIsPresent } from "framer-motion";
+import { usePresence } from "framer-motion";
 import {
   useEffect,
   useId,
@@ -8,15 +8,21 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import InkFrame from "./InkFrame";
+import InkIcon from "./InkIcon";
 
 interface InkDialogProps {
   title: string;
+  wide?: boolean;
+  closable?: boolean;
+  scrapbook?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled):not([hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+const EXIT_DURATION = 200;
 
 let lockCount = 0;
 let releaseBody = () => {};
@@ -48,11 +54,14 @@ const containDrag = (event: DragEvent) => {
 
 export default function InkDialog({
   title,
+  wide = false,
+  closable = false,
+  scrapbook = false,
   onClose,
   children,
 }: InkDialogProps) {
   const titleId = useId();
-  const isPresent = useIsPresent();
+  const [isPresent, safeToRemove] = usePresence();
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const pressedBackdropRef = useRef(false);
@@ -109,13 +118,23 @@ export default function InkDialog({
     };
   }, [isPresent]);
 
+  useEffect(() => {
+    if (isPresent) return;
+    const timer = window.setTimeout(safeToRemove, EXIT_DURATION);
+    return () => window.clearTimeout(timer);
+  }, [isPresent, safeToRemove]);
+
+  const classes = [
+    "dialog",
+    scrapbook && "dialog--scrapbook",
+    !isPresent && "dialog--leaving",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return createPortal(
-    <motion.div
-      className="dialog"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, pointerEvents: "none" }}
-      transition={{ duration: 0.18 }}
+    <div
+      className={classes}
       onPointerDown={(event) => {
         pressedBackdropRef.current = event.target === event.currentTarget;
       }}
@@ -129,19 +148,29 @@ export default function InkDialog({
     >
       <div
         ref={sheetRef}
-        className="ink-framed dialog__sheet"
+        className={`ink-framed dialog__sheet ${wide ? "dialog__sheet--wide" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
       >
         <InkFrame variant="box" fill="paper" seed={7} />
+        {closable && (
+          <button
+            type="button"
+            className="dialog__close"
+            aria-label="fechar"
+            onClick={onClose}
+          >
+            <InkIcon name="close" size={22} />
+          </button>
+        )}
         <h2 id={titleId} className="dialog__title">
           {title}
         </h2>
         {children}
       </div>
-    </motion.div>,
+    </div>,
     document.body,
   );
 }

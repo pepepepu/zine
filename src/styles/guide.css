@@ -1,0 +1,103 @@
+.line-art {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-art__paper {
+  fill: var(--paper);
+}
+
+.line-art__shade {
+  fill: var(--ink-wash);
+}
+
+.line-art__wash {
+  fill: var(--ink-wash);
+  stroke: none;
+}
+
+.line-art__fold {
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+  stroke-dasharray: 0.4 3.4;
+}
+
+.line-art__cut {
+  stroke-width: 1.8;
+  stroke-dasharray: 5 3.6;
+}
+
+.line-art__strong {
+  stroke-width: 2.8;
+  stroke-dasharray: 6 4.6;
+}
+
+.how-to {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  list-style: none;
+}
+
+.how-to__step {
+  display: grid;
+  grid-template-columns: minmax(108px, 0.8fr) 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.how-to__step + .how-to__step {
+  padding-top: 14px;
+  border-top: 1px dashed var(--ink-soft);
+}
+
+.how-to__drawing {
+  width: 100%;
+}
+
+.how-to__title {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.how-to__detail {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.guide__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+}
+
+.guide__links .ink-link {
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .how-to__step {
+    grid-template-columns: 180px 1fr;
+    gap: 24px;
+  }
+
+  .how-to__title {
+    font-size: 14px;
+  }
+
+  .how-to__detail {
+    font-size: 12px;
+  }
+}
