@@ -1,69 +1,110 @@
-<p align="center"><img src="docs/banner.png" alt="Rabisque o mundo. Dobre o resto." width="100%" /></p>
-
-<h1 align="center">zine</h1>
-
+<div align="center">
+ 
+<img src="docs/banner.png" alt="Rabisque o mundo. Dobre o resto." width="100%" />
+ 
+# zine — Mini-revista de 8 Páginas
+### **Rabisque o mundo. Dobre o resto.**
+ 
+![Formato](https://img.shields.io/badge/FORMATO-A4_PAISAGEM-F6F4EF?style=for-the-badge&labelColor=0038A8)
+![Páginas](https://img.shields.io/badge/P%C3%81GINAS-8-F6F4EF?style=for-the-badge&labelColor=0038A8)
+![Impressão](https://img.shields.io/badge/IMPRESS%C3%83O-314_DPI-F6F4EF?style=for-the-badge&labelColor=0038A8)
+![Engine](https://img.shields.io/badge/ENGINE-CANVAS_2D_%2B_JSPDF-F6F4EF?style=for-the-badge&labelColor=0038A8)
+ 
+[Criar um zine](https://make-my-zine.vercel.app/) · [Portfólio](https://ippod.vercel.app)
+ 
 <p align="center">
-  <strong>Rabisque o mundo. Dobre o resto.</strong><br />
-  <sub>Transforme até 8 fotos em um PDF A4 pronto para imprimir, recortar e dobrar em um mini-zine.</sub>
+  <i>"Transforme até 8 fotos em um PDF A4 pronto para imprimir, recortar e dobrar em um mini-zine."</i>
 </p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/React-19-F6F4EF?style=flat-square&logo=react&logoColor=F6F4EF&labelColor=0038A8" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-6-F6F4EF?style=flat-square&logo=typescript&logoColor=F6F4EF&labelColor=0038A8" alt="TypeScript 6" />
-  <img src="https://img.shields.io/badge/Vite-8-F6F4EF?style=flat-square&logo=vite&logoColor=F6F4EF&labelColor=0038A8" alt="Vite 8" />
-  <img src="https://img.shields.io/badge/React_Router-7-F6F4EF?style=flat-square&logo=reactrouter&logoColor=F6F4EF&labelColor=0038A8" alt="React Router 7" />
-  <img src="https://img.shields.io/badge/Framer_Motion-12-F6F4EF?style=flat-square&logo=framer&logoColor=F6F4EF&labelColor=0038A8" alt="Framer Motion 12" />
-  <img src="https://img.shields.io/badge/jsPDF-4-F6F4EF?style=flat-square&labelColor=0038A8" alt="jsPDF 4" />
-  <img src="https://img.shields.io/badge/Canvas-2D-F6F4EF?style=flat-square&labelColor=0038A8" alt="Canvas 2D" />
-</p>
-
+ 
+</div>
+ 
 ---
-
-## A história
-
-Todo mundo tem foto parada no celular que merecia virar papel. O problema é o caminho: abrir um diagramador, descobrir qual página fica de cabeça para baixo, errar a ordem e desistir na terceira impressão. O Zine nasceu para pular essa parte. Você escolhe as fotos, ele encaixa tudo em uma única folha A4 e, com um corte e algumas dobras, a folha vira uma revistinha de 8 páginas, sem cola e sem grampos. A cara é a de um caderno de escola: caneta esferográfica azul sobre papel creme, com traço torto, rabiscos feitos à mão e um rostinho de língua para fora no rodapé.
-
-## O que ele faz
-
-| | |
-| --- | --- |
-| **Montagem das 8 páginas** | Encaixa tudo em uma folha A4 e gira a fileira superior em 180°, para nenhuma página sair de ponta-cabeça. |
-| **Upload múltiplo e arraste** | Envie várias fotos de uma vez ou arraste os arquivos para a grade. Elas entram na ordem de leitura, com até 5 MB cada. |
-| **Reordenação livre** | Arraste as páginas no desktop ou use o modo "trocar ordem" no celular e no teclado. |
-| **Ajuste não destrutivo** | Zoom de até 3×, enquadramento sem bordas vazias, girar, espelhar, resetar e trocar foto. O original fica guardado enquanto você edita. |
-| **Páginas em branco** | Dá para gerar com menos de 8 fotos e desenhar o resto à mão depois de imprimir. |
-| **Guia de dobra ilustrado** | Cinco passos desenhados dentro do app, que entram em cena em stop-motion. |
-| **Prévia antes de baixar** | Alterne entre a capa e a folha A4 completa. |
-| **PDF pronto para impressão** | A4 em paisagem, fotos em 314 dpi e guias só em azul esferográfico: recorte, dobra e corte central têm traços diferentes, com tesoura em vetor e passo a passo no topo. |
-
-## Feito para o celular
-
-O editor e a tela de download cabem inteiros em `100dvh`, sem rolar a página. Os botões têm pelo menos 44 px de altura de toque, e o ajuste da foto acompanha o dedo mesmo quando ele sai do quadro, com imagem nítida em tela retina.
-
-O PDF começa a ser montado assim que a última tela abre. Quando você toca em "baixar meu zine", o arquivo já existe e o download sai direto do toque. Se o link foi aberto dentro do Instagram ou do Facebook, o app avisa e explica como continuar no navegador.
-
-Tudo usa só duas cores: papel creme `#F6F4EF` e azul esferográfico `#0038A8`. O nome, os rabiscos e o rostinho foram desenhados à mão e escaneados.
-
-## Privacidade e cuidado técnico
-
-- **Tudo no navegador:** nenhuma foto sai do aparelho. Não tem servidor, não tem conta, e recarregar a página apaga tudo.
-- **Memória sob controle:** cada página é exportada em 680×1020 px, o equivalente a 314 dpi no papel, para respeitar os limites de Canvas do celular.
-- **Limpeza automática:** as URLs `blob:` são revogadas ao ajustar, trocar ou remover uma foto, ao começar um novo zine e ao sair da tela de download.
-- **Carregamento leve:** o `jsPDF` só é baixado na tela final.
-- **Erros sem surpresa:** arquivos inválidos, acima de 5 MB ou ilegíveis geram um aviso claro, sem derrubar o resto do zine.
-- **Acessibilidade e movimento:** os modais fecham com Esc, prendem o foco e o devolvem ao sair. As animações respeitam `prefers-reduced-motion`.
-
-## Por baixo do capô
-
-| Interface & Render | Ferramentas & Deploy |
-| --- | --- |
-| React 19 + TypeScript 6 | Vite 8 |
-| CSS com tokens e molduras SVG geradas de forma determinística | ESLint + typescript-eslint |
-| Framer Motion 12 nas transições de tela | Martian Mono via Google Fonts |
-| React Router 7 | Web App Manifest |
-| Canvas 2D no editor e na exportação | Vercel: [make-my-zine.vercel.app](https://make-my-zine.vercel.app/) |
-| jsPDF 4 sob demanda | |
-
+ 
+## 📄 01. PAPEL & CANETA // O PROJETO
+ 
+Todo mundo tem foto parada no celular que merecia virar papel. O problema é o caminho: abrir um diagramador, descobrir qual página fica de cabeça para baixo, errar a ordem e desistir na terceira impressão.
+ 
+O **zine** nasceu para pular essa parte. Você escolhe as fotos, ele encaixa tudo em uma única folha A4 e, com um corte e algumas dobras, a folha vira uma revistinha de 8 páginas, sem cola e sem grampos.
+ 
+A cara é a de um caderno de escola: caneta esferográfica azul `#0038A8` sobre papel creme `#F6F4EF`, e nenhuma outra cor. O nome, os rabiscos e o rostinho de língua para fora no rodapé foram desenhados à mão e escaneados.
+ 
 ---
-
-<p align="center"><sub>Feito por <a href="https://ippod.vercel.app">Pedro Paulo</a>, com caneta azul, papel dobrado e uma tesoura sempre por perto.</sub></p>
+ 
+## ⚡ 02. DA FOTO À DOBRA // FUNCIONALIDADES
+ 
+* **Montagem das 8 Páginas:** Encaixa tudo em uma folha A4 e gira a fileira superior em 180°, para nenhuma página sair de ponta-cabeça.
+* **Upload Múltiplo:** Várias fotos de uma vez, com até 5 MB cada, encaixadas na ordem de leitura.
+* **Reordenação Livre:** As páginas trocam de lugar no desktop, no celular e no teclado.
+* **Ajuste Não Destrutivo:** Zoom de até 3×, enquadramento sem bordas vazias, girar, espelhar, resetar e trocar foto. O original fica guardado enquanto você edita.
+* **Páginas em Branco:** Dá para gerar com menos de 8 fotos e desenhar o resto à mão depois de imprimir.
+* **Guia de Dobra Ilustrado:** Cinco passos desenhados dentro do app, que entram em cena em stop-motion.
+* **PDF Pronto para Impressão:** A4 em paisagem, fotos em 314 dpi e guias só em azul esferográfico. Recorte, dobra e corte central têm traços diferentes, com tesoura em vetor e passo a passo no topo.
+* **Feito para o Celular:**
+  * **Tela:** O editor e a tela de download cabem inteiros em `100dvh`, sem rolar a página, com botões de pelo menos 44 px de altura e imagem nítida em tela retina.
+  * **Download:** O PDF começa a ser montado assim que a última tela abre, então o arquivo sai direto do toque.
+  * **Instagram e Facebook:** Se o link foi aberto dentro desses apps, o zine avisa e explica como continuar no navegador.
+ 
+---
+ 
+## 🎛️ 03. CONTROLES & NAVEGAÇÃO
+ 
+| Ação | Como fazer | O que acontece |
+| :--- | :---: | :--- |
+| **Adicionar fotos** | Escolher os arquivos ou arrastá-los para a grade | Entram na ordem de leitura |
+| **Reordenar no desktop** | Arrastar a página | A página muda de posição |
+| **Reordenar no celular e no teclado** | Modo *trocar ordem* | As páginas trocam de lugar sem arrastar |
+| **Enquadrar a foto** | Arrastar dentro do quadro | O ajuste acompanha o dedo mesmo fora do quadro |
+| **Conferir antes de baixar** | Alternar a prévia | Mostra a capa ou a folha A4 completa |
+| **Fechar um modal** | `Esc` | O foco volta para onde estava |
+| **Baixar** | Botão *baixar meu zine* | Salva o PDF pronto para imprimir |
+ 
+---
+ 
+## 🛡️ 04. PRIVACIDADE & CUIDADO TÉCNICO
+ 
+1. **Tudo no navegador:** Nenhuma foto sai do aparelho. Não tem servidor, não tem conta, e recarregar a página apaga tudo.
+2. **Memória sob controle:** Cada página é exportada em 680×1020 px, o equivalente a 314 dpi no papel, para respeitar os limites de Canvas do celular.
+3. **Limpeza automática:** As URLs `blob:` são revogadas ao ajustar, trocar ou remover uma foto, ao começar um novo zine e ao sair da tela de download.
+4. **Carregamento leve:** O `jsPDF` só é baixado na tela final.
+5. **Erros sem surpresa:** Arquivos inválidos, acima de 5 MB ou ilegíveis geram um aviso claro, sem derrubar o resto do zine.
+6. **Acessibilidade e movimento:** Os modais prendem o foco e o devolvem ao sair. As animações respeitam `prefers-reduced-motion`.
+ 
+---
+ 
+## 🛠️ 05. ESPECIFICAÇÕES TÉCNICAS // TECH STACK
+ 
+* **Core:** React 19 + TypeScript 6 + Vite 8
+* **Imagem & PDF:** Canvas 2D no editor e na exportação + jsPDF 4 sob demanda
+* **Motion:** Framer Motion 12 nas transições de tela
+* **Estilização:** CSS com tokens e molduras SVG geradas de forma determinística + Martian Mono via Google Fonts
+* **Rotas:** React Router 7
+* **Qualidade:** ESLint + typescript-eslint
+* **Instalação & Deploy:** Web App Manifest + Vercel
+ 
+---
+ 
+## 🔒 06. LICENÇA & DIREITOS AUTORAIS
+ 
+Este código e o projeto estão disponíveis apenas para visualização e avaliação de portfólio. **Todos os direitos são reservados a Pedro Paulo (2026).**
+ 
+Sem autorização prévia e por escrito, **não é permitido**:
+ 
+* Copiar, clonar, espelhar ou redistribuir o código, o layout, a direção de arte, os desenhos ou os assets;
+* Modificar ou criar versões derivadas e templates a partir do projeto;
+* Publicar ou hospedar o projeto, no todo ou em parte, para uso pessoal ou comercial.
+ 
+**Pull Requests, issues e contribuições externas não são aceitos.**
+ 
+---
+ 
+<div align="center">
+ 
+**Designed & Engineered by Pedro Paulo (Pepe) in Sergipe, Brazil**  
+`Feito com caneta azul, papel dobrado e uma tesoura sempre por perto.`
+ 
+[![GitHub](https://img.shields.io/badge/GITHUB-pepepepu-F6F4EF?style=flat-square&logo=github&logoColor=F6F4EF&labelColor=0038A8)](https://github.com/pepepepu)
+[![LinkedIn](https://img.shields.io/badge/LINKEDIN-pp--oliveira-F6F4EF?style=flat-square&labelColor=0038A8)](https://www.linkedin.com/in/pp-oliveira/)
+[![E-mail](https://img.shields.io/badge/EMAIL-pedropaulo127oliveira%40gmail.com-F6F4EF?style=flat-square&logo=gmail&logoColor=F6F4EF&labelColor=0038A8)](mailto:pedropaulo127oliveira@gmail.com)
+ 
+</div>
+ 
