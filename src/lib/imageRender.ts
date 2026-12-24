@@ -6,6 +6,11 @@ import {
 
 const PREVIEW_SIZE: Size = { width: 480, height: 720 };
 
+interface RenderOptions {
+  upsideDown?: boolean;
+  background?: string;
+}
+
 export const getImageSize = (image: HTMLImageElement): Size => ({
   width: image.naturalWidth,
   height: image.naturalHeight,
@@ -26,7 +31,7 @@ export const renderToCanvas = (
   image: HTMLImageElement,
   transform: ZineTransform,
   size: Size,
-  upsideDown = false,
+  { upsideDown = false, background }: RenderOptions = {},
 ) => {
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
@@ -37,7 +42,7 @@ export const renderToCanvas = (
     ctx.translate(size.width, size.height);
     ctx.rotate(Math.PI);
   }
-  drawTransformed(ctx, image, getImageSize(image), transform, size);
+  drawTransformed(ctx, image, getImageSize(image), transform, size, background);
   return canvas;
 };
 

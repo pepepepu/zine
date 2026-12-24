@@ -6,13 +6,12 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import ImageEditor from "../components/ImageEditor";
-import { ZineScribble } from "../components/InkArt";
 import InkButton from "../components/InkButton";
 import InkDialog from "../components/InkDialog";
 import InkFrame from "../components/InkFrame";
-import InkIcon from "../components/InkIcon";
+import ScreenNav from "../components/ScreenNav";
 import UploadSlot, { type SwapStage } from "../components/UploadSlot";
 import ZineGuideDialog from "../components/ZineGuideDialog";
 import { useZine } from "../context/zineStore";
@@ -165,7 +164,7 @@ export default function UploadScreen() {
 
   return (
     <motion.main
-      className="upload"
+      className="screen upload"
       variants={pageVariants}
       initial="initial"
       animate="animate"
@@ -178,27 +177,11 @@ export default function UploadScreen() {
         if (event.key === "Escape" && isSwapping) stopSwapping();
       }}
     >
-      <nav className="upload__nav" aria-label="navegação">
-        <Link to="/" className="ink-link upload__nav-item">
-          <InkIcon name="back" size={16} />
-          início
-        </Link>
-        <Link
-          to="/"
-          className="upload__scribble"
-          aria-label="Voltar para o início"
-        >
-          <ZineScribble alive />
-        </Link>
-        <button
-          type="button"
-          className="ink-link upload__nav-item"
-          onClick={() => setIsGuideOpen(true)}
-        >
-          <InkIcon name="fold" size={16} />
-          como dobrar?
-        </button>
-      </nav>
+      <ScreenNav
+        backTo="/"
+        backLabel="início"
+        onGuide={() => setIsGuideOpen(true)}
+      />
 
       <div className="upload__body">
         <section className="upload__panel" aria-label="fotos">

@@ -126,6 +126,7 @@ export const drawTransformed = (
   source: Size,
   transform: ZineTransform,
   frame: Size,
+  background = PAPER_HEX,
 ) => {
   const safe = clampTransform(source, transform, frame);
   const scale = getScale(source, safe, frame);
@@ -134,7 +135,7 @@ export const drawTransformed = (
 
   ctx.save();
   ctx.imageSmoothingQuality = "high";
-  ctx.fillStyle = PAPER_HEX;
+  ctx.fillStyle = background;
   ctx.fillRect(0, 0, frame.width, frame.height);
   ctx.translate(
     frame.width / 2 + safe.panX * frame.width,

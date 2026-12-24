@@ -1,0 +1,72 @@
+.screen {
+  --edge-x: clamp(20px, 6.4vw, 28px);
+  --edge-y: 22px;
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(var(--edge-y), env(safe-area-inset-top, 0px))
+    max(var(--edge-x), env(safe-area-inset-right, 0px))
+    max(var(--edge-y), env(safe-area-inset-bottom, 0px))
+    max(var(--edge-x), env(safe-area-inset-left, 0px));
+  overflow: hidden;
+}
+
+.screen-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  margin: 0 -8px;
+}
+
+.screen-nav__item {
+  justify-self: start;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.screen-nav__item:last-child {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.screen-nav__item svg {
+  flex: none;
+}
+
+.screen-nav__scribble {
+  width: 56px;
+  height: 44px;
+  padding: 5px 6px;
+}
+
+.screen-nav__scribble:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 359px) {
+  .screen-nav__item:last-child svg {
+    display: none;
+  }
+}
+
+@media (min-width: 768px), (min-width: 560px) and (max-height: 520px) {
+  .screen {
+    --edge-x: clamp(28px, 4vw, 56px);
+    --edge-y: 28px;
+  }
+
+  .screen-nav__item {
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 520px) {
+  .screen {
+    --edge-y: 14px;
+  }
+}

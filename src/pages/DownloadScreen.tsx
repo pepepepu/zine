@@ -1,400 +1,210 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
-import jsPDF from "jspdf";
-import { ZineFace, ZineScribble, ZineScript } from "../components/InkArt";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import CoverPreview from "../components/CoverPreview";
+import { ZineFace } from "../components/InkArt";
+import InkButton from "../components/InkButton";
+import InkDialog from "../components/InkDialog";
 import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
-import { useZine, type ZineSlot } from "../context/zineStore";
-import { loadImage, renderToCanvas } from "../lib/imageRender";
-import { TUTORIAL_URL } from "../lib/links";
+import ScreenNav from "../components/ScreenNav";
+import SheetPreview from "../components/SheetPreview";
+import ZineGuideDialog from "../components/ZineGuideDialog";
+import { useZine, type ZineSlots } from "../context/zineStore";
+import { downloadFile, isInAppBrowser } from "../lib/download";
 import { pageVariants } from "../lib/motion";
-import { INK_HEX, INK_RGB } from "../lib/theme";
-import { path1PP, path2PP, path3PP } from "../svgData/p-icon";
+import { useZinePdf } from "../lib/useZinePdf";
+import { PDF_FILE_NAME } from "../lib/zinePdf";
 
-const PRINT_SIZE = { width: 1300, height: 1950 };
+type View = "cover" | "sheet";
+type Dialog = "guide" | "browser" | "restart";
 
-const renderPage = async (slot: ZineSlot, upsideDown: boolean) => {
-  const image = await loadImage(slot.originalUrl);
-  const canvas = renderToCanvas(image, slot.transform, PRINT_SIZE, upsideDown);
-  return canvas.toDataURL("image/jpeg", 0.9);
+const VIEWS: { id: View; label: string }[] = [
+  { id: "cover", label: "capa" },
+  { id: "sheet", label: "folha A4" },
+];
+
+const HEADINGS = {
+  working: "rabiscando...",
+  ready: "seu zine está pronto!",
+  error: "seu zine não ficou pronto",
 };
 
-const createLogoData = (): string => {
-  const canvas = document.createElement("canvas");
-  canvas.width = 100;
-  canvas.height = 100;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.scale(3, 3);
-    ctx.fillStyle = INK_HEX;
-    ctx.fill(new Path2D(path1PP), "evenodd");
-    ctx.fill(new Path2D(path2PP), "evenodd");
-    ctx.fill(new Path2D(path3PP), "evenodd");
-  }
-  return canvas.toDataURL("image/png");
-};
-
-export default function DownloadScreen() {
+function DownloadStage({ slots }: { slots: ZineSlots }) {
   const navigate = useNavigate();
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [showBrowserWarning, setShowBrowserWarning] = useState(false);
-  const { slots, clearZine } = useZine();
-  const [hasPhotos] = useState(() => slots.some((slot) => slot !== null));
+  const { clearZine } = useZine();
+  const { state, retry } = useZinePdf(slots);
+  const [view, setView] = useState<View>("cover");
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const closeDialog = () => setDialog(null);
 
-  const generateZine = async () => {
-    const ua = navigator.userAgent || navigator.vendor;
-    const isInAppBrowser = /Instagram|FBAN|FBAV/i.test(ua);
-
-    if (isInAppBrowser) {
-      setShowBrowserWarning(true);
-      return;
-    }
-
-    setIsDownloading(true);
-
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-
-    const doc = new jsPDF({
-      orientation: "landscape",
-      unit: "mm",
-      format: "a4",
-    });
-
-    const pageWidth = 297;
-    const pageHeight = 210;
-    const targetRatio = 1 / 1.5;
-
-    const marginTop = 25;
-    const marginBottom = 20;
-    const maxGridH = pageHeight - marginTop - marginBottom;
-
-    const rowH = maxGridH / 2;
-    const colW = rowH * targetRatio;
-    const gridW = colW * 4;
-    const marginX = (pageWidth - gridW) / 2;
-
-    const gridMap = [
-      { idx: 0, col: 0, row: 0, rot: true },
-      { idx: 1, col: 1, row: 0, rot: true },
-      { idx: 2, col: 2, row: 0, rot: true },
-      { idx: 3, col: 3, row: 0, rot: true },
-      { idx: 4, col: 0, row: 1, rot: false },
-      { idx: 5, col: 1, row: 1, rot: false },
-      { idx: 6, col: 2, row: 1, rot: false },
-      { idx: 7, col: 3, row: 1, rot: false },
-    ];
-
-    for (const item of gridMap) {
-      const slot = slots[item.idx];
-      if (slot) {
-        try {
-          const base64 = await renderPage(slot, item.rot);
-          doc.addImage(
-            base64,
-            "JPEG",
-            marginX + item.col * colW,
-            marginTop + item.row * rowH,
-            colW,
-            rowH,
-          );
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-
-    doc.setDrawColor(...INK_RGB);
-    doc.setLineWidth(0.1);
-
-    doc.setLineDashPattern([1, 1], 0);
-    doc.rect(marginX, marginTop, gridW, maxGridH);
-
-    doc.setLineDashPattern([0.5, 1.5], 0);
-    for (let i = 1; i < 4; i++) {
-      doc.line(
-        marginX + i * colW,
-        marginTop,
-        marginX + i * colW,
-        marginTop + maxGridH,
-      );
-    }
-
-    doc.line(marginX, marginTop + rowH, marginX + colW, marginTop + rowH);
-    doc.line(
-      marginX + colW * 3,
-      marginTop + rowH,
-      marginX + gridW,
-      marginTop + rowH,
-    );
-
-    doc.setLineWidth(0.4);
-    doc.setLineDashPattern([3, 1], 0);
-    doc.line(
-      marginX + colW,
-      marginTop + rowH,
-      marginX + colW * 3,
-      marginTop + rowH,
-    );
-
-    doc.setFontSize(14);
-    doc.text("✂", pageWidth / 2, marginTop + rowH + 1.5, {
-      align: "center",
-    });
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
-    doc.setTextColor(...INK_RGB);
-
-    const tutorial = [
-      "PASSO A PASSO: 1. RECORTE AS MARGENS DA FOLHA  |  2. DOBRE AO MEIO (SENTIDO HORIZONTAL)  |  3. DOBRE AS COLUNAS (SANFONADO)",
-      "4. CORTE O PONTILHADO CENTRAL ✂  |  5. DOBRE NO MEIO NOVAMENTE",
-    ];
-    doc.text(tutorial, pageWidth / 2, 12, { align: "center" });
-
-    const logoData = createLogoData();
-    doc.addImage(logoData, "PNG", pageWidth / 2 - 5, pageHeight - 15, 10, 10);
-
-    const pdfBlob = doc.output("blob");
-    const blobUrl = URL.createObjectURL(pdfBlob);
-    const isMobileDevice = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
-
-    if (isMobileDevice) {
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = "zine-rabiscado.pdf";
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => {
-        document.body.removeChild(link);
-        URL.revokeObjectURL(blobUrl);
-      }, 1500);
-    } else {
-      const newWin = window.open(blobUrl, "_blank");
-      if (!newWin) {
-        const link = document.createElement("a");
-        link.href = blobUrl;
-        link.download = "zine-rabiscado.pdf";
-        document.body.appendChild(link);
-        link.click();
-        setTimeout(() => {
-          document.body.removeChild(link);
-          URL.revokeObjectURL(blobUrl);
-        }, 1500);
-      }
-    }
-
-    setIsDownloading(false);
+  const download = () => {
+    if (state.status !== "ready") return;
+    if (isInAppBrowser()) setDialog("browser");
+    else downloadFile(state.url, PDF_FILE_NAME);
   };
 
-  if (!hasPhotos) return <Navigate to="/upload" replace />;
+  const restart = () => {
+    clearZine();
+    navigate("/upload");
+  };
 
   return (
-    <motion.div
+    <motion.main
+      className="screen download"
       variants={pageVariants}
       initial="initial"
       animate="animate"
       exit="exit"
-      style={{
-        width: "100%",
-        minHeight: "100dvh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "60px 30px",
-        fontFamily: '"Martian Mono", monospace',
-        position: "relative",
-      }}
     >
-      <div
-        style={{
-          width: "50px",
-          height: "50px",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <ZineScribble alive />
-      </div>
+      <ScreenNav
+        backTo="/upload"
+        backLabel="voltar e editar"
+        onGuide={() => setDialog("guide")}
+      />
 
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          width: "100%",
-        }}
-      >
-        <p
-          style={{
-            fontSize: "12px",
-            backgroundColor: "var(--paper)",
-            color: "var(--ink)",
-            fontWeight: 700,
-            marginBottom: "40px",
-            fontFamily: '"Martian Mono", monospace',
-          }}
-        >
-          seu zine está pronto para download!
-        </p>
-        <div
-          className="ink-framed"
-          style={{
-            width: "200px",
-            aspectRatio: "1 / 1.5",
-            position: "relative",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <InkFrame variant="box" strokeWidth={5} seed={21} />
+      <h1 className="download__title" role="status">
+        {HEADINGS[state.status]}
+      </h1>
 
-          {isDownloading ? (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                pointerEvents: "none",
-              }}
+      <section className="download__stage" aria-label="prévia do zine">
+        {state.status === "working" && (
+          <div className="ink-framed cover-preview">
+            <InkFrame variant="box" fill="paper" strokeWidth={1.8} seed={21} />
+            <svg
+              viewBox="0 0 100 150"
+              className="download__scribble"
+              aria-hidden="true"
             >
-              <svg viewBox="0 0 100 150" className="ink-art ink-alive">
-                <motion.path
-                  d="M 5,20 L 95,10 L 15,40 L 90,30 L 10,60 L 85,50 L 15,80 L 90,75 L 10,100 L 80,90 L 20,120 L 85,115 L 30,140 L 70,130 L 40,145 L 60,140"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 2.5, ease: "easeInOut" }}
-                />
-              </svg>
-            </div>
+              <path
+                pathLength="1"
+                d="M 5,20 L 95,10 L 15,40 L 90,30 L 10,60 L 85,50 L 15,80 L 90,75 L 10,100 L 80,90 L 20,120 L 85,115 L 30,140 L 70,130 L 40,145 L 60,140"
+              />
+            </svg>
+          </div>
+        )}
+        {state.status === "ready" &&
+          (view === "cover" ? (
+            <CoverPreview slot={slots[0]} />
           ) : (
+            <SheetPreview slots={slots} />
+          ))}
+        {state.status === "error" && (
+          <p role="alert" className="ink-framed download__error">
+            <InkFrame variant="box" fill="paper" strokeWidth={1.8} seed={25} />
+            {state.message}
+          </p>
+        )}
+      </section>
+
+      <section className="download__actions" aria-label="ações">
+        {state.status === "error" ? (
+          <>
+            <InkButton strong seed={81} onClick={retry}>
+              tentar novamente
+            </InkButton>
+            <Link to="/upload" className="ink-link">
+              <InkIcon name="back" size={16} />
+              voltar e editar
+            </Link>
+          </>
+        ) : (
+          <>
             <div
-              style={{
-                width: "100px",
-                height: "100px",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
+              className="download__views"
+              role="group"
+              aria-label="escolher prévia"
             >
-              <ZineScript alive />
+              {VIEWS.map(({ id, label }, position) => (
+                <InkButton
+                  key={id}
+                  seed={82 + position}
+                  disabled={state.status !== "ready"}
+                  aria-pressed={view === id}
+                  onClick={() => setView(id)}
+                >
+                  {label}
+                </InkButton>
+              ))}
             </div>
-          )}
-        </div>
+            <InkButton
+              strong
+              seed={84}
+              className="download__main"
+              disabled={state.status !== "ready"}
+              onClick={download}
+            >
+              baixar meu zine
+            </InkButton>
+            <button
+              type="button"
+              className="ink-link download__restart"
+              onClick={() => setDialog("restart")}
+            >
+              gerar um novo zine
+            </button>
+          </>
+        )}
+      </section>
 
-        <button
-          onClick={generateZine}
-          disabled={isDownloading}
-          className="ink-link"
-          style={{ marginTop: "28px", fontSize: "14px", fontWeight: 800 }}
-        >
-          {isDownloading ? "rabiscando..." : "baixar meu zine"}
-        </button>
-
-        <button
-          onClick={() => window.open(TUTORIAL_URL, "_blank")}
-          className="ink-link"
-          style={{ marginTop: "4px" }}
-        >
-          tutorial zine: tiktok
-        </button>
-
-        <button
-          onClick={() => {
-            clearZine();
-            navigate("/upload");
-          }}
-          disabled={isDownloading}
-          className="ink-link"
-          style={{ marginTop: "4px" }}
-        >
-          gerar um novo zine
-        </button>
-      </div>
-
-      <div
-        style={{
-          marginTop: "30px",
-          width: "30px",
-          height: "30px",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
+      <footer className="download__face">
         <ZineFace alive />
-      </div>
+      </footer>
 
       <AnimatePresence>
-        {showBrowserWarning && (
-          <motion.div
-            initial={{ opacity: 0, y: -50, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -50, x: "-50%" }}
-            className="ink-framed"
-            style={{
-              position: "absolute",
-              top: "40px",
-              left: "50%",
-              width: "300px",
-              padding: "24px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 100,
-            }}
+        {dialog === "guide" && (
+          <ZineGuideDialog key="guide" onClose={closeDialog} />
+        )}
+        {dialog === "browser" && (
+          <InkDialog
+            key="browser"
+            title="abra no navegador"
+            scrapbook
+            onClose={closeDialog}
           >
-            <InkFrame variant="box" fill="paper" seed={9} />
-
-            <button
-              onClick={() => setShowBrowserWarning(false)}
-              style={{
-                position: "absolute",
-                top: "6px",
-                right: "6px",
-                width: "44px",
-                height: "44px",
-                border: "none",
-                cursor: "pointer",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                zIndex: 2,
-              }}
-            >
-              <InkIcon name="close" size={22} />
-            </button>
-
-            <p
-              style={{
-                color: "var(--ink)",
-                fontWeight: 600,
-                fontSize: "12px",
-                lineHeight: "1.6",
-                textAlign: "left",
-                zIndex: 1,
-                margin: 0,
-              }}
-            >
-              O navegador do Instagram bloqueia downloads diretos.
-              <br />
-              <br />
-              Para baixar seu zine, clique nos 3 pontinhos no canto superior da
-              tela e escolha "Abrir no navegador".
+            <p className="dialog__text">
+              o navegador de dentro do instagram e do facebook bloqueia
+              downloads. toque nos 3 pontinhos no canto da tela e escolha
+              &ldquo;abrir no navegador&rdquo;. lá, envie as fotos de novo para
+              baixar seu zine.
             </p>
-          </motion.div>
+            <InkButton strong seed={85} onClick={closeDialog}>
+              entendi
+            </InkButton>
+          </InkDialog>
+        )}
+        {dialog === "restart" && (
+          <InkDialog
+            key="restart"
+            title="começar de novo?"
+            onClose={closeDialog}
+          >
+            <p className="dialog__text">
+              isso vai apagar as fotos atuais para começar um novo zine.
+              continuar?
+            </p>
+            <div className="dialog__actions">
+              <button type="button" className="ink-link" onClick={closeDialog}>
+                cancelar
+              </button>
+              <InkButton strong seed={86} onClick={restart}>
+                começar novo
+              </InkButton>
+            </div>
+          </InkDialog>
         )}
       </AnimatePresence>
-    </motion.div>
+    </motion.main>
+  );
+}
+
+export default function DownloadScreen() {
+  const { slots } = useZine();
+  const [snapshot] = useState(slots);
+
+  return snapshot.some((slot) => slot !== null) ? (
+    <DownloadStage slots={snapshot} />
+  ) : (
+    <Navigate to="/upload" replace />
   );
 }
