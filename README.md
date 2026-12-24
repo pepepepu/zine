@@ -66,4 +66,4 @@ Tudo usa só duas cores: papel creme `#F6F4EF` e azul esferográfico `#0038A8`. 
 
 ---
 
-<p align="center"><sub>Feito por Pedro Paulo, com caneta azul, papel dobrado e uma tesoura sempre por perto.</sub></p>
+<p align="center"><sub>Feito por <a href="https://ippod.vercel.app">Pedro Paulo</a>, com caneta azul, papel dobrado e uma tesoura sempre por perto.</sub></p>
