@@ -2,8 +2,7 @@
  
 <img src="docs/banner.png" alt="Rabisque o mundo. Dobre o resto." width="100%" />
  
-# zine — Mini-revista de 8 Páginas
-### **Rabisque o mundo. Dobre o resto.**
+# zine: rabisque o mundo. dobre o resto
  
 ![Formato](https://img.shields.io/badge/FORMATO-A4_PAISAGEM-F6F4EF?style=for-the-badge&labelColor=0038A8)
 ![Páginas](https://img.shields.io/badge/P%C3%81GINAS-8-F6F4EF?style=for-the-badge&labelColor=0038A8)
