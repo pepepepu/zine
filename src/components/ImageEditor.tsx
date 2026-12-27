@@ -35,7 +35,7 @@ interface EditorBodyProps {
 
 interface ImageEditorProps extends EditorBodyProps {
   onRemove: () => void;
-  onReplace: (file: File) => string;
+  onReplace: (file: File) => Promise<string>;
 }
 
 const subscribeToResize = (notify: () => void) => {
@@ -312,12 +312,17 @@ export default function ImageEditor({
   onSave,
 }: ImageEditorProps) {
   const [rejection, setRejection] = useState("");
+  const [isReplacing, setIsReplacing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const replace = (event: ChangeEvent<HTMLInputElement>) => {
+  const replace = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) setRejection(onReplace(file));
     event.target.value = "";
+    if (!file) return;
+    setRejection("");
+    setIsReplacing(true);
+    setRejection(await onReplace(file));
+    setIsReplacing(false);
   };
 
   return (
@@ -337,9 +342,10 @@ export default function ImageEditor({
         <button
           type="button"
           className="ink-link"
+          disabled={isReplacing}
           onClick={() => inputRef.current?.click()}
         >
-          trocar foto
+          {isReplacing ? "abrindo foto..." : "trocar foto"}
         </button>
         <button type="button" className="ink-link" onClick={onRemove}>
           remover foto

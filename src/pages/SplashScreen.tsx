@@ -3,6 +3,7 @@ import { useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import CtaButton from "../components/CtaButton";
 import { ZineZ } from "../components/InkArt";
+import RestartDialog from "../components/RestartDialog";
 import ZineGuideDialog from "../components/ZineGuideDialog";
 import { useZine } from "../context/zineStore";
 import { pageVariants } from "../lib/motion";
@@ -20,8 +21,9 @@ const createZPosition = (): CSSProperties => {
 
 export default function SplashScreen() {
   const navigate = useNavigate();
-  const { slots } = useZine();
+  const { slots, clearZine } = useZine();
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
   const [zPosition] = useState(createZPosition);
   const filledCount = slots.filter((slot) => slot !== null).length;
 
@@ -50,6 +52,15 @@ export default function SplashScreen() {
             ? `continuar meu zine (${filledCount}/${SLOT_COUNT})`
             : "criar meu zine"}
         </CtaButton>
+        {filledCount > 0 && (
+          <button
+            type="button"
+            className="ink-link splash__about"
+            onClick={() => setIsRestarting(true)}
+          >
+            recomeçar
+          </button>
+        )}
         <button
           type="button"
           className="ink-link splash__about"
@@ -62,8 +73,19 @@ export default function SplashScreen() {
       <AnimatePresence>
         {isGuideOpen && (
           <ZineGuideDialog
+            key="guide"
             title="o que é um zine?"
             onClose={() => setIsGuideOpen(false)}
+          />
+        )}
+        {isRestarting && (
+          <RestartDialog
+            key="restart"
+            onClose={() => setIsRestarting(false)}
+            onRestart={() => {
+              clearZine();
+              navigate("/upload");
+            }}
           />
         )}
       </AnimatePresence>

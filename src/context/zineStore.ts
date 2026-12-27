@@ -1,21 +1,27 @@
 import { createContext, useContext } from "react";
 import type { ZineTransform } from "../lib/imageTransform";
+import type { SaveStatus } from "../lib/saveQueue";
+import type { UploadProgress } from "../lib/uploadPlan";
+import type { StoredPhoto } from "../lib/zineStorage";
 
-export interface ZineSlot {
+export interface ZineSlot extends StoredPhoto {
   originalUrl: string;
   previewUrl: string;
-  transform: ZineTransform;
 }
 
 export type ZineSlots = (ZineSlot | null)[];
 
 export interface ZineStore {
   slots: ZineSlots;
-  setPhoto: (index: number, file: Blob) => void;
+  progress: UploadProgress | null;
+  notice: string;
+  saveStatus: SaveStatus;
+  setNotice: (notice: string) => void;
+  addPhotos: (files: File[], start: number | null) => Promise<string>;
   updateTransform: (
     index: number,
     transform: ZineTransform,
-    image?: HTMLImageElement,
+    image: HTMLImageElement,
   ) => Promise<void>;
   removePhoto: (index: number) => void;
   swapSlots: (from: number, to: number) => void;

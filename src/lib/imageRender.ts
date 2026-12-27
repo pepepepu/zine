@@ -46,7 +46,7 @@ export const renderToCanvas = (
   return canvas;
 };
 
-export const createPreviewUrl = async (
+export const createPreview = async (
   image: HTMLImageElement,
   transform: ZineTransform,
 ) => {
@@ -55,5 +55,5 @@ export const createPreviewUrl = async (
     canvas.toBlob(resolve, "image/jpeg", 0.85),
   );
   if (!blob) throw new Error("prévia não gerada");
-  return URL.createObjectURL(blob);
+  return blob;
 };

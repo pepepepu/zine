@@ -16,7 +16,6 @@ import UploadSlot, { type SwapStage } from "../components/UploadSlot";
 import ZineGuideDialog from "../components/ZineGuideDialog";
 import { useZine } from "../context/zineStore";
 import { pageVariants } from "../lib/motion";
-import { describeRejections, planUpload } from "../lib/uploadPlan";
 import { findSlot, useSlotDrag } from "../lib/useSlotDrag";
 import { PAGE_LABELS, SHEET_ORDER, SLOT_COUNT } from "../lib/zineLayout";
 
@@ -27,13 +26,16 @@ export default function UploadScreen() {
   const navigate = useNavigate();
   const {
     slots,
-    setPhoto,
+    progress,
+    notice,
+    saveStatus,
+    setNotice,
+    addPhotos,
     updateTransform,
     removePhoto,
     swapSlots,
     clearZine,
   } = useZine();
-  const [notice, setNotice] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
@@ -53,15 +55,6 @@ export default function UploadScreen() {
       ? "source"
       : "target";
 
-  const placeFiles = (files: File[], start: number | null) => {
-    const filled = slots.map((slot) => slot !== null);
-    const plan = planUpload(files, filled, start);
-    plan.placements.forEach(({ index, file }) => setPhoto(index, file));
-    const rejections = describeRejections(plan);
-    setNotice(rejections);
-    return rejections;
-  };
-
   const stopSwapping = () => {
     setIsSwapping(false);
     setSwapFrom(null);
@@ -72,7 +65,7 @@ export default function UploadScreen() {
       swapSlots(from, to);
       setNotice(`${PAGE_LABELS[from]} e ${PAGE_LABELS[to]} trocaram de lugar.`);
     },
-    [swapSlots],
+    [setNotice, swapSlots],
   );
 
   const { drag, startDrag, placeGhost, wasDragged } = useSlotDrag(swap);
@@ -99,7 +92,7 @@ export default function UploadScreen() {
 
   const handlePick = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
-    if (files.length > 0) placeFiles(files, pickTargetRef.current);
+    if (files.length > 0) void addPhotos(files, pickTargetRef.current);
   };
 
   const activateSlot = (index: number) => {
@@ -150,10 +143,14 @@ export default function UploadScreen() {
     event.preventDefault();
     stopReceiving();
     stopSwapping();
-    placeFiles(Array.from(event.dataTransfer.files), findSlot(event.target));
+    void addPhotos(
+      Array.from(event.dataTransfer.files),
+      findSlot(event.target),
+    );
   };
 
   const generate = () => {
+    setNotice("");
     if (filledCount === SLOT_COUNT) navigate("/download");
     else setIsConfirming(true);
   };
@@ -161,7 +158,6 @@ export default function UploadScreen() {
   const clearAll = () => {
     setIsClearing(false);
     stopSwapping();
-    setNotice("");
     clearZine();
   };
 
@@ -174,7 +170,18 @@ export default function UploadScreen() {
         ? "escolha a página de destino"
         : isReceiving
           ? "solte para colocar no zine"
-          : notice;
+          : progress
+            ? `abrindo foto ${progress.current} de ${progress.total}...`
+            : notice;
+
+  const hint =
+    filledCount === 0
+      ? "envie pelo menos 1 foto para gerar"
+      : saveStatus === "failed"
+        ? "não salvou. gere o pdf antes de sair."
+        : saveStatus === "saved"
+          ? "salvo só neste aparelho"
+          : "";
 
   return (
     <motion.main
@@ -265,14 +272,14 @@ export default function UploadScreen() {
         <InkButton
           strong
           seed={54}
-          disabled={filledCount === 0}
-          aria-describedby={filledCount === 0 ? "upload-hint" : undefined}
+          disabled={filledCount === 0 || progress !== null}
+          aria-describedby="upload-hint"
           onClick={generate}
         >
           gerar meu zine
         </InkButton>
         <p id="upload-hint" className="upload__hint">
-          {filledCount === 0 && "envie pelo menos 1 foto para gerar"}
+          {hint}
         </p>
         <div className="upload__status" role="status">
           {message && (
@@ -309,7 +316,7 @@ export default function UploadScreen() {
               closeEditor();
               removePhoto(editingIndex);
             }}
-            onReplace={(file) => placeFiles([file], editingIndex)}
+            onReplace={(file) => addPhotos([file], editingIndex)}
             onSave={async (transform, image) => {
               await updateTransform(editingIndex, transform, image);
               closeEditor();

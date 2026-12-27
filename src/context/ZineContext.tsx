@@ -1,7 +1,23 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPreviewUrl, loadImage } from "../lib/imageRender";
-import { DEFAULT_TRANSFORM, type ZineTransform } from "../lib/imageTransform";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPreview } from "../lib/imageRender";
+import type { ZineTransform } from "../lib/imageTransform";
+import { preparePhoto } from "../lib/photoIntake";
+import { createSaveQueue, type SaveStatus } from "../lib/saveQueue";
+import { swapItems } from "../lib/slotOrder";
+import {
+  describeRejections,
+  receivePhotos,
+  type UploadProgress,
+} from "../lib/uploadPlan";
 import { SLOT_COUNT } from "../lib/zineLayout";
+import { loadZine, saveZine } from "../lib/zineStorage";
 import {
   ZineContext,
   type ZineSlot,
@@ -9,142 +25,202 @@ import {
   type ZineStore,
 } from "./zineStore";
 
-const createEmptySlots = (): ZineSlots => Array(SLOT_COUNT).fill(null);
+interface ZineSession {
+  slots: ZineSlots;
+  canSave: boolean;
+}
 
-const releasePreview = (slot: ZineSlot) => {
-  if (slot.previewUrl !== slot.originalUrl)
-    URL.revokeObjectURL(slot.previewUrl);
-};
+const createEmptySlots = (): ZineSlots => Array(SLOT_COUNT).fill(null);
 
 const releaseSlot = (slot: ZineSlot | null) => {
   if (!slot) return;
-  releasePreview(slot);
+  URL.revokeObjectURL(slot.previewUrl);
   URL.revokeObjectURL(slot.originalUrl);
 };
 
-export function ZineProvider({ children }: { children: ReactNode }) {
-  const [slots, setSlots] = useState<ZineSlots>(createEmptySlots);
-  const slotsRef = useRef<ZineSlots>(slots);
-  const versionsRef = useRef(new Map<string, number>());
-  const queueRef = useRef<Promise<void>>(Promise.resolve());
+const refuseSave = () =>
+  Promise.reject(new Error("armazenamento indisponível"));
 
-  const commit = useCallback((next: ZineSlots) => {
-    slotsRef.current = next;
-    setSlots(next);
-  }, []);
+function ActiveZine({
+  session,
+  children,
+}: {
+  session: ZineSession;
+  children: ReactNode;
+}) {
+  const [slots, setSlots] = useState(session.slots);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const [notice, setNotice] = useState("");
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>(
+    session.canSave ? "saved" : "failed",
+  );
+  const [queueSave] = useState(() =>
+    createSaveQueue<ZineSlots>(
+      session.canSave ? saveZine : refuseSave,
+      setSaveStatus,
+    ),
+  );
+  const slotsRef = useRef(slots);
+  const batchRef = useRef(0);
+  const uploadsRef = useRef<Promise<unknown>>(Promise.resolve());
 
-  const discard = useCallback((slot: ZineSlot | null) => {
-    if (!slot) return;
-    versionsRef.current.delete(slot.originalUrl);
-    releaseSlot(slot);
-  }, []);
+  const commit = useCallback(
+    (next: ZineSlots) => {
+      slotsRef.current = next;
+      setSlots(next);
+      queueSave(next);
+    },
+    [queueSave],
+  );
 
-  const renderSlot = useCallback(
-    async (
-      originalUrl: string,
-      transform: ZineTransform,
-      image?: HTMLImageElement,
-    ) => {
-      const versions = versionsRef.current;
-      const version = (versions.get(originalUrl) ?? 0) + 1;
-      versions.set(originalUrl, version);
-      const isCurrent = () => versions.get(originalUrl) === version;
-
-      const source = image ?? (await loadImage(originalUrl));
-      if (!isCurrent()) return;
-      const previewUrl = await createPreviewUrl(source, transform);
-      const index = slotsRef.current.findIndex(
-        (slot) => slot?.originalUrl === originalUrl,
-      );
-      const slot = slotsRef.current[index];
-      if (!slot || !isCurrent()) {
-        URL.revokeObjectURL(previewUrl);
-        return;
-      }
+  const replaceSlot = useCallback(
+    (index: number, slot: ZineSlot | null) => {
       const next = [...slotsRef.current];
-      next[index] = { originalUrl, previewUrl, transform };
+      next[index] = slot;
       commit(next);
-      releasePreview(slot);
     },
     [commit],
   );
 
-  const setPhoto = useCallback(
-    (index: number, file: Blob) => {
-      const originalUrl = URL.createObjectURL(file);
-      const previous = slotsRef.current[index];
-      const next = [...slotsRef.current];
-      next[index] = {
-        originalUrl,
-        previewUrl: originalUrl,
-        transform: DEFAULT_TRANSFORM,
-      };
-      versionsRef.current.set(originalUrl, 0);
-      commit(next);
-      discard(previous);
-      queueRef.current = queueRef.current.then(async () => {
-        if (versionsRef.current.get(originalUrl) !== 0) return;
-        try {
-          await renderSlot(originalUrl, DEFAULT_TRANSFORM);
-        } catch {
-          return;
-        }
+  const addPhotos = useCallback(
+    (files: File[], start: number | null) => {
+      const batch = batchRef.current;
+      const isActive = () => batchRef.current === batch;
+      const upload = uploadsRef.current.then(async () => {
+        if (isActive()) setNotice("");
+        const report = await receivePhotos(files, start, {
+          prepare: preparePhoto,
+          place: (index, photo) => {
+            const previous = slotsRef.current[index];
+            replaceSlot(index, photo);
+            releaseSlot(previous);
+          },
+          release: releaseSlot,
+          getFilled: () => slotsRef.current.map((slot) => slot !== null),
+          isActive,
+          onProgress: setProgress,
+        });
+        setProgress(null);
+        if (!isActive()) return "";
+        const rejections = describeRejections(report);
+        setNotice(rejections);
+        return rejections;
       });
+      uploadsRef.current = upload;
+      return upload;
     },
-    [commit, discard, renderSlot],
+    [replaceSlot],
   );
 
   const updateTransform = useCallback(
     async (
       index: number,
       transform: ZineTransform,
-      image?: HTMLImageElement,
+      image: HTMLImageElement,
     ) => {
-      const slot = slotsRef.current[index];
-      if (slot) await renderSlot(slot.originalUrl, transform, image);
+      const id = slotsRef.current[index]?.id;
+      const preview = await createPreview(image, transform);
+      const current = slotsRef.current.findIndex((slot) => slot?.id === id);
+      const slot = slotsRef.current[current];
+      if (!slot) return;
+      const previewUrl = URL.createObjectURL(preview);
+      replaceSlot(current, { ...slot, preview, previewUrl, transform });
+      URL.revokeObjectURL(slot.previewUrl);
     },
-    [renderSlot],
+    [replaceSlot],
   );
 
   const removePhoto = useCallback(
     (index: number) => {
       const previous = slotsRef.current[index];
       if (!previous) return;
-      const next = [...slotsRef.current];
-      next[index] = null;
-      commit(next);
-      discard(previous);
+      replaceSlot(index, null);
+      releaseSlot(previous);
     },
-    [commit, discard],
+    [replaceSlot],
   );
 
   const swapSlots = useCallback(
     (from: number, to: number) => {
       if (from === to) return;
-      const next = [...slotsRef.current];
-      [next[from], next[to]] = [next[to], next[from]];
-      commit(next);
+      commit(swapItems(slotsRef.current, from, to));
     },
     [commit],
   );
 
   const clearZine = useCallback(() => {
     const previous = slotsRef.current;
+    batchRef.current += 1;
+    setNotice("");
     commit(createEmptySlots());
-    previous.forEach(discard);
-  }, [commit, discard]);
+    previous.forEach(releaseSlot);
+  }, [commit]);
+
+  const isAtRisk =
+    saveStatus !== "saved" && slots.some((slot) => slot !== null);
+
+  useEffect(() => {
+    if (!isAtRisk) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isAtRisk]);
 
   const store = useMemo<ZineStore>(
     () => ({
       slots,
-      setPhoto,
+      progress,
+      notice,
+      saveStatus,
+      setNotice,
+      addPhotos,
       updateTransform,
       removePhoto,
       swapSlots,
       clearZine,
     }),
-    [slots, setPhoto, updateTransform, removePhoto, swapSlots, clearZine],
+    [
+      slots,
+      progress,
+      notice,
+      saveStatus,
+      addPhotos,
+      updateTransform,
+      removePhoto,
+      swapSlots,
+      clearZine,
+    ],
   );
 
   return <ZineContext value={store}>{children}</ZineContext>;
+}
+
+export function ZineProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<ZineSession | null>(null);
+
+  useEffect(() => {
+    let isActive = true;
+    loadZine().then(
+      (photos) => {
+        if (!isActive) return;
+        const slots = photos.map(
+          (photo) =>
+            photo && {
+              ...photo,
+              originalUrl: URL.createObjectURL(photo.original),
+              previewUrl: URL.createObjectURL(photo.preview),
+            },
+        );
+        setSession({ slots, canSave: true });
+      },
+      () => {
+        if (isActive) setSession({ slots: createEmptySlots(), canSave: false });
+      },
+    );
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  return session && <ActiveZine session={session}>{children}</ActiveZine>;
 }

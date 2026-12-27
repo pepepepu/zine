@@ -7,6 +7,7 @@ import InkButton from "../components/InkButton";
 import InkDialog from "../components/InkDialog";
 import InkFrame from "../components/InkFrame";
 import InkIcon from "../components/InkIcon";
+import RestartDialog from "../components/RestartDialog";
 import ScreenNav from "../components/ScreenNav";
 import SheetPreview from "../components/SheetPreview";
 import ZineGuideDialog from "../components/ZineGuideDialog";
@@ -173,24 +174,11 @@ function DownloadStage({ slots }: { slots: ZineSlots }) {
           </InkDialog>
         )}
         {dialog === "restart" && (
-          <InkDialog
+          <RestartDialog
             key="restart"
-            title="começar de novo?"
             onClose={closeDialog}
-          >
-            <p className="dialog__text">
-              isso vai apagar as fotos atuais para começar um novo zine.
-              continuar?
-            </p>
-            <div className="dialog__actions">
-              <button type="button" className="ink-link" onClick={closeDialog}>
-                cancelar
-              </button>
-              <InkButton strong seed={86} onClick={restart}>
-                começar novo
-              </InkButton>
-            </div>
-          </InkDialog>
+            onRestart={restart}
+          />
         )}
       </AnimatePresence>
     </motion.main>

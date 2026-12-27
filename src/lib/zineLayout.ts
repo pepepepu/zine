@@ -1,5 +1,6 @@
 export const SLOT_COUNT = 8;
-export const MAX_FILE_SIZE = 5 * 1024 * 1024;
+export const MAX_FILE_SIZE = 30 * 1024 * 1024;
+export const MAX_PIXELS = 51_000_000;
 
 export const PAGE_LABELS = [
   "Capa",

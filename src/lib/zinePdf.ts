@@ -2,13 +2,13 @@ import type { jsPDF } from "jspdf";
 import type { ZineSlot, ZineSlots } from "../context/zineStore";
 import { path1PP, path2PP, path3PP } from "../svgData/p-icon";
 import { loadImage, renderToCanvas } from "./imageRender";
+import { PRINT_PAGE } from "./printSize";
 import { SCISSORS, SHEET, SHEET_CELLS } from "./sheetGeometry";
 import { INK_HEX, INK_RGB, PRINT_SHEET_HEX } from "./theme";
 import { describeOwner } from "./zineLayout";
 
 export const PDF_FILE_NAME = "zine-rabiscado.pdf";
 
-const PAGE_SIZE = { width: 680, height: 1020 };
 const PAGE_QUALITY = 0.9;
 const FACE = { width: 24, height: 28, scale: 12, printHeight: 10 };
 
@@ -40,7 +40,7 @@ const toBytes = async (canvas: HTMLCanvasElement) => {
 const renderPage = async (slot: ZineSlot, upsideDown: boolean) => {
   const image = await loadImage(slot.originalUrl);
   return toBytes(
-    renderToCanvas(image, slot.transform, PAGE_SIZE, {
+    renderToCanvas(image, slot.transform, PRINT_PAGE, {
       upsideDown,
       background: PRINT_SHEET_HEX,
     }),
